@@ -69,6 +69,19 @@ uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
             i++;
             continue;
         }
+        {   /* glitch filter: the line must have idled for 0.6 bit before the start */
+            uint16_t w = (uint32_t)spb16 * 3 / 80, j;
+
+            if (w > i)
+                w = i;
+            for (j = 1; j <= w; j++)
+                if (!((s[i - j] > thr) ^ inv))
+                    break;
+            if (j <= w || w < 2) {
+                i++;
+                continue;
+            }
+        }
         /* bit k is sampled at start + (k + 1.5) bit times */
         for (k = 0; k < nbits + extra; k++) {
             uint32_t p = i + ((uint32_t)spb16 * (2 * k + 3)) / 32;

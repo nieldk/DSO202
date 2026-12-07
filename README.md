@@ -89,3 +89,31 @@ All three print `ok` or `all ok`.
 Once a UART, I2C or SPI decode produces data, acquisition stops so the result stays on screen. Press RUN to capture again.
 
 The readout is a dark popup at the bottom of the waveform window, drawn through the stock popup layer (`OpenPop`, `Pop_STR6x8`), so the window repaint does not erase it. It shows the header (preset, baud or status), the decoded bytes in hex, their ASCII, and a strip of the captured signal zoomed to the decoded frames (I2C and SPI show A above B). The popup is not drawn while a stock dialog or the demo window is open; with the demo window the text is drawn directly on the screen instead.
+
+## UART settings
+
+Channel A, trigger NORM (or SNGL) on the start bit edge, level between the
+idle and active levels, depth 4K. The signal must swing at least 48 ADC counts.
+The decoder needs at least 3 samples per bit; 4 to 10 is safest. Sample rate is
+25 / (time per div) px, i.e. `fs = 25 / timebase`. Only 20 us/div and slower
+are real sample rates. Faster timebases are interleaved, so there is no decode.
+
+| Baud | Timebase | Sample rate | Samples per bit | Bytes per 4K capture |
+|---|---|---|---|---|
+| 1200 | 2 ms/div | 12.5 kHz | 10.4 | 39 |
+| 2400 | 1 ms/div | 25 kHz | 10.4 | 39 |
+| 4800 | 1 ms/div | 25 kHz | 5.2 | 78 |
+| 9600 | 0.5 ms/div | 50 kHz | 5.2 | 78 |
+| 14400 | 0.2 ms/div | 125 kHz | 8.7 | 47 |
+| 19200 | 0.2 ms/div | 125 kHz | 6.5 | 62 |
+| 38400 | 0.1 ms/div | 250 kHz | 6.5 | 62 |
+| 57600 | 50 us/div | 500 kHz | 8.7 | 47 |
+| 115200 | 50 us/div | 500 kHz | 4.3 | 94 |
+| 230400 | 20 us/div | 1.25 MHz | 5.4 | 75 |
+
+Higher rates in the same row range also work with the next faster timebase,
+for example 9600 at 0.2 ms/div (13 samples per bit). 460800 and above need more
+than 1.25 MHz and are not decodable. With trigger NONE or SCAN the stock app
+only captures 302 samples on timebases slower than step 11, so use NORM, AUTO
+or SNGL for the slow rates. Pick the idle level on the DS202 trigger edge:
+falling for an idle-high line, rising for idle-low.
