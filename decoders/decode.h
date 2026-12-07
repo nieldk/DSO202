@@ -29,13 +29,15 @@ uint16_t dec_autobit(const uint16_t *s, uint16_t n, uint16_t thr);
 #define I2C_NACK  0x01
 #define I2C_ADDR  0x40  /* first byte after a start: data = addr<<1 | rw */
 
-/* I2C. One sample per time step for scl and sda. Returns item count. */
+/* I2C. One sample per time step for scl and sda, each with its own
+   threshold. Returns item count. */
 uint16_t dec_i2c(const uint16_t *scl, const uint16_t *sda, uint16_t n,
-                 uint16_t thr, dec_item_t *out, uint16_t max);
+                 uint16_t thr_scl, uint16_t thr_sda,
+                 dec_item_t *out, uint16_t max);
 
 /* SPI. cpol/cpha as usual, msb_first 0/1, nbits 1..16.
    gap: idle clock samples that restart a word (0 = never). */
 uint16_t dec_spi(const uint16_t *clk, const uint16_t *dat, uint16_t n,
-                 uint16_t thr, uint8_t cpol, uint8_t cpha, uint8_t msb_first,
+                 uint16_t thr_clk, uint16_t thr_dat, uint8_t cpol, uint8_t cpha, uint8_t msb_first,
                  uint8_t nbits, uint16_t gap, dec_item_t *out, uint16_t max);
 #endif

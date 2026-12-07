@@ -71,7 +71,7 @@ int main(void)
         a[p] = 1; b[p] = 0; p++;
         a[p] = 1; b[p] = 1; p++;   /* stop */
         for (; p < 400; p++) { a[p] = 1; b[p] = 1; }
-        n = dec_i2c(a, b, 400, 0, o, 32);
+        n = dec_i2c(a, b, 400, 0, 0, o, 32);
         CHECK(n == 4);
         CHECK(o[0].flags == I2C_START);
         CHECK(o[1].data == 0xA0 && (o[1].flags & I2C_ADDR) && !(o[1].flags & I2C_NACK));
@@ -101,7 +101,7 @@ int main(void)
                         p += 6;
                     }
                 /* leading edge at j=3 (cpol->!cpol), trailing at next bit start */
-                n = dec_spi(a, b, N, 0, cpol, cpha, msb, 8, 0, o, 32);
+                n = dec_spi(a, b, N, 0, 0, cpol, cpha, msb, 8, 0, o, 32);
                 CHECK(n == 2);
                 if (n == 2) { CHECK(o[0].data == 0x9C); CHECK(o[1].data == 0x3A); }
             }

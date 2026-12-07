@@ -73,14 +73,15 @@ uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
 }
 
 uint16_t dec_i2c(const uint16_t *scl, const uint16_t *sda, uint16_t n,
-                 uint16_t thr, dec_item_t *out, uint16_t max)
+                 uint16_t thr_scl, uint16_t thr_sda,
+                 dec_item_t *out, uint16_t max)
 {
     uint16_t i, cnt = 0, start = 0, w = 0;
     uint8_t k = 0, first = 0, inb = 0;
 
     for (i = 1; i < n && cnt < max; i++) {
-        uint8_t c0 = scl[i - 1] > thr, c1 = scl[i] > thr;
-        uint8_t d0 = sda[i - 1] > thr, d1 = sda[i] > thr;
+        uint8_t c0 = scl[i - 1] > thr_scl, c1 = scl[i] > thr_scl;
+        uint8_t d0 = sda[i - 1] > thr_sda, d1 = sda[i] > thr_sda;
 
         if (c1 && d0 && !d1) {                 /* start */
             out[cnt].pos = i; out[cnt].data = 0; out[cnt].flags = I2C_START;
@@ -106,7 +107,7 @@ uint16_t dec_i2c(const uint16_t *scl, const uint16_t *sda, uint16_t n,
 }
 
 uint16_t dec_spi(const uint16_t *clk, const uint16_t *dat, uint16_t n,
-                 uint16_t thr, uint8_t cpol, uint8_t cpha, uint8_t msb_first,
+                 uint16_t thr_clk, uint16_t thr_dat, uint8_t cpol, uint8_t cpha, uint8_t msb_first,
                  uint8_t nbits, uint16_t gap, dec_item_t *out, uint16_t max)
 {
     uint16_t i, cnt = 0, w = 0, start = 0, idle = 0;
@@ -115,7 +116,7 @@ uint16_t dec_spi(const uint16_t *clk, const uint16_t *dat, uint16_t n,
     if (nbits < 1 || nbits > 16)
         return 0;
     for (i = 1; i < n && cnt < max; i++) {
-        uint8_t c0 = clk[i - 1] > thr, c1 = clk[i] > thr;
+        uint8_t c0 = clk[i - 1] > thr_clk, c1 = clk[i] > thr_clk;
         uint8_t lead = c0 != c1 && (c1 != cpol);   /* leading edge */
         uint8_t trail = c0 != c1 && !lead;
 
@@ -126,7 +127,7 @@ uint16_t dec_spi(const uint16_t *clk, const uint16_t *dat, uint16_t n,
             k = 0;
         idle = 0;
         if (cpha ? trail : lead) {
-            uint8_t b = dat[i] > thr;
+            uint8_t b = dat[i] > thr_dat;
             if (k == 0) { start = i; w = 0; }
             w = msb_first ? (w << 1) | b : w | ((uint16_t)b << k);
             if (++k == nbits) {
