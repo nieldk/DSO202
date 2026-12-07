@@ -11,6 +11,10 @@ extern void Show_Title(void), Show_Menu(void), Update_Proc_All(void);
 extern void Update_Label(void), Battery_Show(void), ClrScrn(u16);
 extern u8 Save_Kpg(void), Load_Param(void);
 
+extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
+extern void Wait_mS(u16 ms);
+static u8 line;
+
 static void mark(const char *n, char c)
 {
   u8 s[41];
@@ -18,10 +22,11 @@ static void mark(const char *n, char c)
   s[i++] = c;
   s[i++] = ' ';
   while (*n && i < 40) s[i++] = *n++;
-  while (i < 40) s[i++] = ' ';
-  s[40] = 0;
+  s[i] = 0;
   SetColor(0x0000, 0xFFFF);
-  DispStr(8, 20, PRN, s);
+  DispStr6x8(4, 230 - 9 * line, PRN, s);
+  if (line < 20) line++;
+  Wait_mS(600);
 }
 
 #define WRAP_V(f) void __real_##f(void); void __wrap_##f(void) \
@@ -45,5 +50,13 @@ void __wrap_ClrScrn(u16 c)
 {
   mark("ClrScrn", '<');
   __real_ClrScrn(c);
+  line = 0;
   mark("ClrScrn", '>');
 }
+
+/* main loop: first two passes only */
+extern void Process(void), __DrawWindow(u8 *), Keys_Detect(void);
+void __real_Process(void);
+void __wrap_Process(void) { static u8 n; if (n < 2) { n++; mark("Process", '<'); } __real_Process(); }
+void __real___DrawWindow(u8 *p);
+void __wrap___DrawWindow(u8 *p) { static u8 n; if (n < 2) { n++; mark("__DrawWindow", '<'); } __real___DrawWindow(p); }

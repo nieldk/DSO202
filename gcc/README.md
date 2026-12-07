@@ -39,6 +39,7 @@ Asserts every preset against synthetic captures, a parity-error case and the no-
 is in the readout code. `Reset_Handler` enables the FPU (CPACR) like the stock
 startup does, in case the BIOS uses FPU instructions.
 
-`TRACE=1` adds a progress line at the bottom left of the screen: `<` before
-and `>` after each `main()` step from `Read_CalFlag` to `Battery_Show`. The last
-marker shown is the step that hangs. Use with `READOUT=0`.
+`TRACE=1` prints one line per `main()` step at the bottom left, `<` before the
+call and `>` after it, each held for 0.6 s. It also marks the first two passes
+of `Process` and `__DrawWindow` in the main loop. The last line shown is the step
+that hangs. Use with `READOUT=0`.

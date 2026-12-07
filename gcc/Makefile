@@ -22,7 +22,7 @@ endif
 TRACE ?= 0
 ifeq ($(TRACE),1)
 RO_C += $(abspath src/trace.c)
-WRAP += $(foreach f,Read_CalFlag Zero_Align Save_Kpg Read_Kpg Load_Param ClrScrn Show_Title Show_Menu Update_Proc_All Update_Label Battery_Show,-Wl,--wrap=$(f))
+WRAP += $(foreach f,Read_CalFlag Zero_Align Save_Kpg Read_Kpg Load_Param ClrScrn Show_Title Show_Menu Update_Proc_All Update_Label Battery_Show Process __DrawWindow,-Wl,--wrap=$(f))
 endif
 APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c,$(wildcard $(SRC)/ALL/Src/*.c))
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
