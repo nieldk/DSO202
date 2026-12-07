@@ -30,7 +30,11 @@ The `wchar_t` warning for the closed `Ident.o` is harmless.
 
 ## Flash
 
-The upstream tree has no flashing instructions, so none are given here. Use the route you already use for the stock `DS202APP.hex`. Keep that stock hex so you can restore it.
+The upstream tree has no flashing instructions, and the loader lives in the closed DFU region (0x08000000 to 0x08007FFF), so this is not confirmed from the source.
+
+Reported by the repo owner: the DS202 is flashed by copying the `.hex` file onto its USB drive (drag and drop). Copy `gcc/build/ds202app.hex` the same way you would the stock `DS202APP.hex`. How to put the device in loader mode is not documented here.
+
+Keep the stock `DS202APP.hex` so you can restore it. The build is linked for the APP1 slot at 0x08008000 and leaves the DFU region alone.
 
 ## Use the protocol readout
 
