@@ -14,11 +14,14 @@ uint16_t Smpl[2 * 8192];
 void SetColor(u16 b, u16 f) { (void)b; (void)f; }
 void Beep(u16 ms) { (void)ms; }
 volatile u32 SysCnt;
+u8 Status;
+void Update_Status(void) {}
 void __real_ADC_Start(void) {}
 void __real_Keys_Detect(void) {}
 static char L205[64], L195[64];
 void DispStr6x8(u16 x, u16 y, u8 m, u8 *s) { (void)m; (void)x; strcpy(y == 205 ? L205 : L195, (char *)s); }
 void __wrap_Keys_Detect(void);
+void __wrap_ADC_Start(void);
 
 static void stats(void)
 {
@@ -115,6 +118,9 @@ int main(void)
     spi_wave(1, 0, 8); mode_force(8); expect("SPI m2", "SPI m2 8 9C 3A");
     spi_wave(1, 1, 8); mode_force(9); expect("SPI m3", "SPI m3 8 9C 3A");
     spi_wave(0, 0, 16); mode_force(10); expect("SPI 16", "SPI m0 16 9C3A A55A");
+    uart_wave(8, 0, 12); mode_force(1); Status = 0;
+    for (int i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start(); }
+    if (Status != 2) { printf("FAIL stop on data\n"); fails++; }
     for (int i = 0; i < 512; i++)
         Smpl[i] = 2048 + (int)(1000 * sin(2 * M_PI * 20 * i / 512.0));
     mode_force(11); expect("FFT", "FFT 512 19.53k");

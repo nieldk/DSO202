@@ -48,6 +48,7 @@ static const preset_t pre[] = {
     { K_FFT,  0, 0, 0, 0, 0, "FFT 512" },
 };
 #define NPRE (sizeof(pre) / sizeof(pre[0]))
+static u8 found;              /* last decode produced data */
 static u8 mode;               /* 0 = off, n = pre[n - 1] */
 static dec_item_t it[NITEM];
 static u8 hex[COLS + 1], txt[COLS + 1];
@@ -170,6 +171,7 @@ static void uart(u16 n, const preset_t *c)
     }
     cnt = dec_uart(Smpl, n, thr, above < n / 2, spb, c->nbits, c->parity,
                   it, NITEM);
+    found = cnt > 0;
     for (k = 0; k < cnt; k++) {
         put_txt(pos + 1, it[k].data);
         put_hex(it[k].data);
@@ -188,6 +190,7 @@ static void i2c(u16 n)
     }
     cnt = dec_i2c(Smpl, Smpl + 8192, n, (PmaxA + PminA) / 2,
                   (PmaxB + PminB) / 2, it, NITEM);
+    found = cnt > 0;
     label();
     for (k = 0; k < cnt; k++) {
         u8 f = it[k].flags;
@@ -220,6 +223,7 @@ static void spi(u16 n, const preset_t *c)
     cnt = dec_spi(Smpl, Smpl + 8192, n, (PmaxA + PminA) / 2,
                   (PmaxB + PminB) / 2, c->cpol, c->cpha, c->msb,
                   c->nbits, 0, it, NITEM);
+    found = cnt > 0;
     for (k = 0; k < cnt; k++) {
         if (c->nbits > 8)
             put_hex(it[k].data >> 8);
@@ -283,6 +287,7 @@ static void poll(void)
     if (age < HOLD_MS)
         return;                          /* keep the text readable */
     age = 0;
+    found = 0;
     clear();
     c = &pre[mode - 1];
     if (c->kind == K_UART)
@@ -300,8 +305,15 @@ static void poll(void)
 extern void __real_ADC_Start(void);
 void __wrap_ADC_Start(void)
 {
-    if (mode)
+    found = 0;
+    if (mode) {
         poll();
+        if (found) {             /* data collected: stop and keep the screen */
+            Status = STOP;
+            Update_Status();
+            return;
+        }
+    }
     __real_ADC_Start();
 }
 

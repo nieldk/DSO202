@@ -85,3 +85,5 @@ All three print `ok` or `all ok`.
 
 - DS202 stock app source: xjtuecho/MiniDSO, DS202/DS202_APP_1.28
 - Wildcat DS203 firmware: MotoMaxis/DS203-DSOQuad, WildcatV6.5
+
+Once a UART, I2C or SPI decode produces data, acquisition stops so the result stays on screen. Press RUN to capture again.
