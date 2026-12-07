@@ -30,15 +30,20 @@ The `wchar_t` warning for the closed `Ident.o` is harmless.
 
 ## Flash
 
-Not settled. The upstream tree has no flashing instructions, and the loader lives in the closed DFU region (0x08000000 to 0x08007FFF).
+Source: DS202 User Manual V1.0, chapter 8 "Firmware upgrades". The loader is in the closed DFU region (0x08000000 to 0x08007FFF), which this build leaves alone.
 
-Repo owner's report: the stock firmware is distributed as a zip, and the device is flashed through its USB drive. What the zip contains and what the loader accepts (zip, `.hex`, or both) is not confirmed. Do not copy `ds202app.hex` to the device until that is known.
+1. Long press the Power button for 4 seconds to enter DFU mode. The indicator light flickers.
+2. Connect the DS202 to the PC with a USB cable. A removable disk named `DFU V3_40_D` appears.
+3. Copy the `.hex` file to the root of that disk. Use `gcc/build/ds202app.hex`. The manual's example is named `DS202APP.hex`, so copy it under that name.
+4. When the extension changes from `hex` to `rdy`, restart the DS202. The upgrade is finished.
 
-Keep the stock firmware package so you can restore it. The build is linked for the APP1 slot at 0x08008000 and leaves the DFU region alone.
+The stock firmware downloads from www.minidso.com. Keep the stock package so you can restore it the same way.
+
+Not confirmed: whether the loader needs the `DS202APP` filename, and whether it accepts an image built this way. The build is linked for the APP1 slot at 0x08008000 like the stock image, and has never been run on a DS202.
 
 ## Use the protocol readout
 
-Short press of PWR steps through the presets, then off:
+Short press of PWR steps through the presets, then off. A long press still does what the stock firmware does, but each press also steps the preset once:
 
 1. UART 8N1, 8E1, 8O1, 7E1
 2. I2C
