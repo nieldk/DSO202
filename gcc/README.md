@@ -19,14 +19,14 @@ Status: builds and links. Not run on hardware. Display.s needed fixes: BL inside
 
 Protocol readout (experimental, not run on hardware)
 - gcc/src/dec_ui.c wraps Keys_Detect with `-Wl,--wrap`, so no stock source is changed.
-- Short press of PWR cycles off, UART, I2C, SPI.
-- UART: channel A, 8N1, baud from the shortest pulse, idle level by majority.
+- Short press of PWR steps through presets, then off: UART 8N1, 8E1, 8O1, 7E1, I2C, SPI m0 to m3 (8 bit, MSB first), SPI m0 16 bit.
+- UART: channel A, baud from the shortest pulse, idle level by majority. A `*` after a byte marks a parity error.
 - I2C: A = SCL, B = SDA. Shows S, P, bytes with R/W on the address and `!` for NACK.
-- SPI: A = clock, B = data, mode 0, MSB first, 8 bits.
+- SPI: A = clock, B = data.
 - Thresholds are the mid-range of each channel.
 - Hex at y=205, ASCII at y=195, top of the wave window. Screen position is unchecked.
-- Cost: about 1.0 KB of flash and 192 bytes of RAM. About 128 bytes remain above the reserved 0x600 stack.
+- Cost: about 1.1 KB of flash and 192 bytes of RAM. About 120 bytes remain above the reserved 0x600 stack.
 
 Host test of the readout text (stubbed stock headers, no SRC needed)
     cd gcc/test && gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c -o hu && ./hu
-Checked: UART `48 69 21`, I2C `S A0W 3C P`, SPI `9C 3A`, and a dash when there is no signal.
+Asserts every preset against synthetic captures, a parity-error case and the no-signal dash.
