@@ -12,7 +12,7 @@ What it does
 - The closed ALL/Src/Ident.o from upstream is linked unchanged.
 
 Result (arm-none-eabi-gcc 13.2.1, -Os, newlib-nano, soft float)
-- Image: 88024 bytes at 0x08008000 (stock IAR image: 92380).
+- Image: 88168 bytes at 0x08008000 (stock IAR image: 92380).
 - RAM: 40632 bytes including the stack (stock: 40576). 328 bytes free.
 
-Status: builds and links. Not run on hardware. Display.s needed two fixes: BL inside IT blocks is rewritten as a skip branch, and wide ADD/SUB immediates use ADDW/SUBW.
+Status: builds and links. Not run on hardware. Display.s needed fixes: BL inside IT blocks is rewritten as a skip branch, wide ADD/SUB immediates use ADDW/SUBW, and every label is flagged Thumb (newer ld rejects branches to untyped symbols). The BIOS stubs load the fixed address with ldr/bx instead of b.w.

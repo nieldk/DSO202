@@ -44,8 +44,7 @@ def convert_display(text):
             continue
         m = re.match(r"^(\w+)\s*$", c)
         if m and not c[0].isspace():
-            if m.group(1) == "__DrawWindow":
-                res.append(".thumb_func")
+            res.append(".thumb_func")
             res.append(m.group(1) + ": " + cmt)
             continue
         res.append(c + cmt)
@@ -116,7 +115,8 @@ def gen_bios(text):
     ents = re.findall(r"EXPORT\s+(\w+)\s*\n\w+\s*\n\s*B\.W\s+(0x[0-9A-Fa-f]+)", text)
     o = [".syntax unified", ".thumb", '.section .text.bios,"ax",%progbits']
     for n, a in ents:
-        o += [".thumb_func", ".global " + n, n + ":", "    b.w " + a, ""]
+        o += [".thumb_func", ".global " + n, n + ":",
+              "    ldr ip, =" + a, "    bx ip", ".ltorg", ""]
     return "\n".join(o) + "\n"
 
 
