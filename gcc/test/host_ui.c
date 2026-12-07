@@ -1,12 +1,13 @@
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 #include "stock.h"
 #define N 4000
 s32 PmaxA, PminA, PmaxB, PminB, PvppA, PvppB;
 s16 PopMenu1_Value[4];
 uc16 PSC[] = { 2, 2, 2, 2, 4, 32 };
 uc16 ARR[] = { 29, 29, 29, 29, 29, 9 };
-const uint16_t DEPTH[] = { N };
+const uint16_t DEPTH[] = { N, N, N, 8192 };
 u8 PopType; u16 KeyIn;
 static struct dma d; struct dma *DMA_CH_A = &d;
 uint16_t Smpl[2 * 8192];
@@ -22,7 +23,7 @@ static void stats(void)
     PmaxA = PmaxB = 3000; PminA = PminB = 1000; PvppA = PvppB = 2000;
 }
 static int cur;
-static void press(void) { KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect(); cur = (cur + 1) % 11; }
+static void press(void) { KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect(); cur = (cur + 1) % 12; }
 
 static void mode_force(int n)
 {
@@ -111,6 +112,16 @@ int main(void)
     spi_wave(1, 0, 8); mode_force(8); expect("SPI m2", "SPI m2 8 9C 3A");
     spi_wave(1, 1, 8); mode_force(9); expect("SPI m3", "SPI m3 8 9C 3A");
     spi_wave(0, 0, 16); mode_force(10); expect("SPI 16", "SPI m0 16 9C3A A55A");
+    for (int i = 0; i < 512; i++)
+        Smpl[i] = 2048 + (int)(1000 * sin(2 * M_PI * 20 * i / 512.0));
+    mode_force(11); expect("FFT", "FFT 512 19.53k");
+    for (int i = 0; i < 512; i++)
+        Smpl[i] = 2048 + (int)(1000 * sin(2 * M_PI * 20 * i / 512.0) + 400 * sin(2 * M_PI * 150 * i / 512.0));
+    mode_force(11); KeyIn = 0; __wrap_Keys_Detect(); expect("FFT 2 tones", "FFT 512 19.53k 146.48k");
+    PopMenu1_Value[WIN_Depth] = 3; mode_force(11); KeyIn = 0; __wrap_Keys_Detect(); expect("FFT 8K", "FFT 512 -");
+    PopMenu1_Value[WIN_Depth] = 0;
+    PopMenu1_Value[TIM_Base] = 2; KeyIn = 0; __wrap_Keys_Detect(); expect("FFT rate", "FFT 512 -");
+    PopMenu1_Value[TIM_Base] = 5;
     for (int i = 0; i < N; i++) Smpl[i] = Smpl[8192 + i] = 2000;
     PvppA = PvppB = 10; mode_force(1); expect("no signal", "UART 8N1 -");
     mode_force(0);

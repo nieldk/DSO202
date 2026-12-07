@@ -38,11 +38,13 @@ Short press of PWR steps through the presets, then off:
 1. UART 8N1, 8E1, 8O1, 7E1
 2. I2C
 3. SPI m0, m1, m2, m3 (8 bit, MSB first), SPI m0 16 bit
+4. FFT 512
 
 Wiring and behaviour
 - UART: signal on channel A. The baud rate is measured from the shortest pulse and shown, snapped to a standard rate within 3%. It is shown only for timebases of 10 uS/div and slower, where the sample rate is real. The rate comes from the stock timer tables, 144 MHz / (PSC x ARR), which match the 25 pixels per division scale. A `*` after a byte marks a parity error.
 - I2C: channel A = SCL, channel B = SDA. Shows `S`, `P`, bytes, `R` or `W` after the address, `!` for NACK.
 - SPI: channel A = clock, channel B = data.
+- FFT: channel A, 512 points from the start of the capture, Hann window. Shows the three strongest peaks, for example `FFT 512 19.53k`, with interpolation between bins (error under 0.1 bin in the host test). It needs a capture depth of 4K or less and a timebase from 10 uS/div to 5 mS/div. The workspace is the unused upper half of channel A in `Smpl`, so it costs no extra RAM.
 - Each channel's threshold is the middle of its min and max. The signal needs at least 200 counts peak to peak.
 - Hex shows at the top of the wave window (y=205) with ASCII below (y=195).
 - If the line shows a dash, there is no usable signal. UART needs at least 3 samples per bit, so slow the timebase down until bits are wider.
@@ -54,10 +56,12 @@ First hardware test: UART 9600 8N1 on channel A, send a short string, press PWR 
     cd decoders
     gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined decode.c test_decode.c -o t && ./t
 
-    cd gcc/test
-    gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c -o hu && ./hu
+    gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined fft.c test_fft.c -lm -o tf && ./tf
 
-Both print `ok` or `all ok`.
+    cd ../gcc/test
+    gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c ../../decoders/fft.c -lm -o hu && ./hu
+
+All three print `ok` or `all ok`.
 
 ## Known limits
 
@@ -65,6 +69,7 @@ Both print `ok` or `all ok`.
 - RAM is tight: about 120 bytes remain above the reserved 0x600 stack.
 - SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
 - No UART break or glitch handling, no SPI chip select.
+- The FFT cost per pass is not measured. I estimate a few milliseconds, which is small next to the screen update.
 
 ## Reference trees
 

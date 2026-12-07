@@ -1,7 +1,8 @@
 /* UART, I2C and SPI readout for the stock DS202 app. Linked in through
    --wrap=Keys_Detect, so no stock source is modified.
    Short press of PWR steps through the presets below, then off.
-   UART: ch A, auto baud. I2C: A = SCL, B = SDA. SPI: A = clock, B = data. */
+   UART: ch A, auto baud. I2C: A = SCL, B = SDA. SPI: A = clock, B = data.
+   FFT: ch A, peak frequencies, needs capture depth <= 4K. */
 #include "Version.h"
 #include "Process.h"
 #include "Menu.h"
@@ -9,6 +10,7 @@
 #include "BIOS.h"
 #include "Drive.h"
 #include "decode.h"
+#include "fft.h"
 
 #define NITEM 16
 #define COLS 48
@@ -24,7 +26,7 @@ extern uc16 PSC[], ARR[];   /* stock sample timer tables */
 #define TIM_CLK 144000000UL   /* Fs = TIM_CLK / (PSC * ARR), matches the 25 px/div scale */
 #define FS_MIN_BASE 3         /* faster timebases are interleaved or interpolated */
 
-enum { K_UART, K_I2C, K_SPI };
+enum { K_UART, K_I2C, K_SPI, K_FFT };
 typedef struct {
     u8 kind, nbits, parity, cpol, cpha, msb;
     const char *label;
@@ -41,6 +43,7 @@ static const preset_t pre[] = {
     { K_SPI,  8, 0, 1, 0, 1, "SPI m2 8" },
     { K_SPI,  8, 0, 1, 1, 1, "SPI m3 8" },
     { K_SPI, 16, 0, 0, 0, 1, "SPI m0 16" },
+    { K_FFT,  0, 0, 0, 0, 0, "FFT 512" },
 };
 #define NPRE (sizeof(pre) / sizeof(pre[0]))
 static u8 mode;               /* 0 = off, n = pre[n - 1] */
@@ -99,17 +102,24 @@ static void put_num(u32 v)
         put(t[--n]);
 }
 
+/* Real sample rate in Hz, 0 for the interleaved or interpolated timebases */
+static u32 fs_of(void)
+{
+    u8 b = PopMenu1_Value[TIM_Base];
+
+    return b < FS_MIN_BASE ? 0 : TIM_CLK / ((u32)PSC[b] * ARR[b]);
+}
+
 /* Baud from the measured bit time, snapped to a standard rate within 3% */
 static u32 baud_of(u16 spb16)
 {
     static const u32 std[] = { 1200, 2400, 4800, 9600, 14400, 19200, 38400,
                                57600, 115200, 230400, 460800, 921600 };
-    u8 b = PopMenu1_Value[TIM_Base], i;
-    u32 fs, v;
+    u32 fs = fs_of(), v;
+    u8 i;
 
-    if (b < FS_MIN_BASE)
+    if (!fs)
         return 0;
-    fs = TIM_CLK / ((u32)PSC[b] * ARR[b]);
     v = (fs * 16 + spb16 / 2) / spb16;
     for (i = 0; i < sizeof(std) / sizeof(std[0]); i++)
         if (v * 100 >= std[i] * 97 && v * 100 <= std[i] * 103)
@@ -203,6 +213,43 @@ static void spi(u16 n, const preset_t *c)
     }
 }
 
+/* Frequency in 0.01 Hz as 12.3k, 4.56k, 789.0 or 1.23M */
+static void put_freq(u32 f)
+{
+    if (f >= 100000000UL) {
+        put_num(f / 100000000UL); put('.');
+        put_num((f / 1000000UL) % 100 / 10); put_num((f / 1000000UL) % 10);
+        put('M');
+    } else if (f >= 100000UL) {
+        put_num(f / 100000UL); put('.');
+        put_num((f / 10000UL) % 10); put_num((f / 1000UL) % 10);
+        put('k');
+    } else {
+        put_num(f / 100); put('.'); put_num((f / 10) % 10);
+    }
+}
+
+/* Needs depth <= 4K: the unused upper half of channel A holds the workspace */
+static void fft(void)
+{
+    static u32 f[3];
+    u32 fs = fs_of();
+    u8 n, k;
+
+    label();
+    if (PopMenu1_Value[WIN_Depth] > 2 || !fs || PopMenu1_Value[TIM_Base] > 11 ||
+        PvppA < 200) {
+        put('-');
+        return;
+    }
+    fft_spectrum(Smpl, (int16_t *)&Smpl[4096], (int16_t *)&Smpl[5120]);
+    n = fft_peaks((int16_t *)&Smpl[4096], fs, f, 3);
+    for (k = 0; k < n; k++) {
+        put_freq(f[k]);
+        put(' ');
+    }
+}
+
 static void poll(void)
 {
     u16 n = DEPTH[PopMenu1_Value[WIN_Depth]];
@@ -214,6 +261,8 @@ static void poll(void)
     c = &pre[mode - 1];
     if (c->kind == K_UART)
         uart(n, c);
+    else if (c->kind == K_FFT)
+        fft();
     else if (c->kind == K_I2C)
         i2c(n);
     else
