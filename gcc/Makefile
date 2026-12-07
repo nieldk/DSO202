@@ -8,7 +8,7 @@ endif
 GEN := build/gen
 CC  := arm-none-eabi-gcc
 ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
-CFLAGS := $(ARCH) -Os -ffunction-sections -fdata-sections -finput-charset=latin1 -w \
+CFLAGS := $(ARCH) -std=gnu11 -Os -ffunction-sections -fdata-sections -finput-charset=latin1 -w \
   -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim \
   -I$(SRC)/ALL/Inc -I$(SRC)/ALL/Src -I$(SRC)/Libraries/CMSIS/Device/Include \
   -I$(SRC)/Libraries/CMSIS/Device \
