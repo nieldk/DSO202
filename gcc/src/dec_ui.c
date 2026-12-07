@@ -19,6 +19,10 @@
 extern void __real_Keys_Detect(void);
 extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
 extern u16 Smpl[];
+extern uc16 PSC[], ARR[];   /* stock sample timer tables */
+
+#define TIM_CLK 144000000UL   /* Fs = TIM_CLK / (PSC * ARR), matches the 25 px/div scale */
+#define FS_MIN_BASE 3         /* faster timebases are interleaved or interpolated */
 
 enum { K_UART, K_I2C, K_SPI };
 typedef struct {
@@ -83,6 +87,36 @@ static void label(void)
     put(' ');
 }
 
+static void put_num(u32 v)
+{
+    u8 t[10], n = 0;
+
+    do {
+        t[n++] = '0' + v % 10;
+        v /= 10;
+    } while (v && n < 10);
+    while (n)
+        put(t[--n]);
+}
+
+/* Baud from the measured bit time, snapped to a standard rate within 3% */
+static u32 baud_of(u16 spb16)
+{
+    static const u32 std[] = { 1200, 2400, 4800, 9600, 14400, 19200, 38400,
+                               57600, 115200, 230400, 460800, 921600 };
+    u8 b = PopMenu1_Value[TIM_Base], i;
+    u32 fs, v;
+
+    if (b < FS_MIN_BASE)
+        return 0;
+    fs = TIM_CLK / ((u32)PSC[b] * ARR[b]);
+    v = (fs * 16 + spb16 / 2) / spb16;
+    for (i = 0; i < sizeof(std) / sizeof(std[0]); i++)
+        if (v * 100 >= std[i] * 97 && v * 100 <= std[i] * 103)
+            return std[i];
+    return v;
+}
+
 static void show(void)
 {
     SetColor(BLK, YEL);
@@ -93,6 +127,7 @@ static void show(void)
 static void uart(u16 n, const preset_t *c)
 {
     u16 thr = (PmaxA + PminA) / 2, i, above = 0, spb, cnt, k;
+    u32 v;
 
     for (i = 0; i < n; i++)
         above += Smpl[i] > thr;
@@ -101,6 +136,10 @@ static void uart(u16 n, const preset_t *c)
     if (spb < 3 * 16 || PvppA < 200) {
         put('-');
         return;
+    }
+    if ((v = baud_of(spb))) {
+        put_num(v);
+        put(' ');
     }
     cnt = dec_uart(Smpl, n, thr, above < n / 2, spb, c->nbits, c->parity,
                   it, NITEM);

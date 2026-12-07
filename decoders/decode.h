@@ -20,7 +20,8 @@ uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
                   uint16_t spb16, uint8_t nbits, uint8_t parity,
                   dec_item_t *out, uint16_t max);
 
-/* Shortest run (>= 2 samples) between threshold crossings, times 16.
+/* Shortest complete run (>= 2 samples) between threshold crossings, times 16.
+   The runs cut by the start and end of the buffer are ignored.
    For UART data this is one bit. Returns 0 if there are no runs. */
 uint16_t dec_autobit(const uint16_t *s, uint16_t n, uint16_t thr);
 

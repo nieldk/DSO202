@@ -20,7 +20,7 @@ Status: builds and links. Not run on hardware. Display.s needed fixes: BL inside
 Protocol readout (experimental, not run on hardware)
 - gcc/src/dec_ui.c wraps Keys_Detect with `-Wl,--wrap`, so no stock source is changed.
 - Short press of PWR steps through presets, then off: UART 8N1, 8E1, 8O1, 7E1, I2C, SPI m0 to m3 (8 bit, MSB first), SPI m0 16 bit.
-- UART: channel A, baud from the shortest pulse, idle level by majority. A `*` after a byte marks a parity error.
+- UART: channel A, baud from the shortest pulse and shown, idle level by majority. A `*` after a byte marks a parity error.
 - I2C: A = SCL, B = SDA. Shows S, P, bytes with R/W on the address and `!` for NACK.
 - SPI: A = clock, B = data.
 - Thresholds are the mid-range of each channel.

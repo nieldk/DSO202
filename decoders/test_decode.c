@@ -44,6 +44,9 @@ int main(void)
                     CHECK(o[i].flags == 0);
                 }
             }
+    /* leading idle shorter than a bit must not set the bit time */
+    uart_wave(m, 3, 52, 0, 0);
+    CHECK(dec_autobit(a, N, 100) == 52 * 16);
     /* wrong parity flagged */
     uart_wave(m, 1, 10, 1, 0);
     n = dec_uart(a, N, 100, 0, 160, 8, 2, o, 32);

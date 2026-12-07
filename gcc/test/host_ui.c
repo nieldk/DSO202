@@ -4,6 +4,8 @@
 #define N 4000
 s32 PmaxA, PminA, PmaxB, PminB, PvppA, PvppB;
 s16 PopMenu1_Value[4];
+uc16 PSC[] = { 2, 2, 2, 2, 4, 32 };
+uc16 ARR[] = { 29, 29, 29, 29, 29, 9 };
 const uint16_t DEPTH[] = { N };
 u8 PopType; u16 KeyIn;
 static struct dma d; struct dma *DMA_CH_A = &d;
@@ -38,22 +40,22 @@ static void expect(const char *what, const char *want)
         printf("ok   %-10s |%.30s|\n", what, L205);
 }
 
-static void uart_wave(int nbits, int parity)
+static void uart_wave(int nbits, int parity, int spb)
 {
     int p = 40, k, bit;
     for (int i = 0; i < N; i++) Smpl[i] = 3000;
     for (const char *c = "Hi!"; *c; c++) {
         int ones = 0;
-        for (k = 0; k < 12; k++) Smpl[p++] = 1000;
+        for (k = 0; k < spb; k++) Smpl[p++] = 1000;
         for (bit = 0; bit < nbits; bit++) {
             int v = (*c >> bit) & 1; ones += v;
-            for (k = 0; k < 12; k++) Smpl[p++] = v ? 3000 : 1000;
+            for (k = 0; k < spb; k++) Smpl[p++] = v ? 3000 : 1000;
         }
         if (parity) {
             int v = (parity == 1) ? !(ones & 1) : (ones & 1);
-            for (k = 0; k < 12; k++) Smpl[p++] = v ? 3000 : 1000;
+            for (k = 0; k < spb; k++) Smpl[p++] = v ? 3000 : 1000;
         }
-        for (k = 0; k < 24; k++) Smpl[p++] = 3000;
+        for (k = 0; k < 2 * spb; k++) Smpl[p++] = 3000;
     }
 }
 
@@ -94,11 +96,15 @@ static void spi_wave(int cpol, int cpha, int nbits)
 int main(void)
 {
     stats();
-    uart_wave(8, 0); press(); expect("UART 8N1", "UART 8N1 48 69 21");
-    uart_wave(8, 2); press(); expect("UART 8E1", "UART 8E1 48 69 21");
-    uart_wave(8, 1); press(); expect("UART 8O1", "UART 8O1 48 69 21");
-    uart_wave(7, 2); press(); expect("UART 7E1", "UART 7E1 48 69 21");
-    uart_wave(8, 1); mode_force(2); expect("E1 on O1 data", "UART 8E1 48*69*21*");
+    PopMenu1_Value[TIM_Base] = 5;
+    uart_wave(8, 0, 12); press(); expect("UART 8N1", "UART 8N1 41667 48 69 21");
+    uart_wave(8, 2, 12); press(); expect("UART 8E1", "UART 8E1 41667 48 69 21");
+    uart_wave(8, 1, 12); press(); expect("UART 8O1", "UART 8O1 41667 48 69 21");
+    uart_wave(7, 2, 12); press(); expect("UART 7E1", "UART 7E1 41667 48 69 21");
+    uart_wave(8, 1, 12); mode_force(2); expect("E1 on O1 data", "UART 8E1 41667 48*69*21*");
+    uart_wave(8, 0, 52); mode_force(1); expect("9600 snap", "UART 8N1 9600 48 69 21");
+    PopMenu1_Value[TIM_Base] = 2; mode_force(1); expect("no baud", "UART 8N1 48 69 21");
+    PopMenu1_Value[TIM_Base] = 5;
     i2c_wave();      mode_force(5); expect("I2C", "I2C S A0W 3C P");
     spi_wave(0, 0, 8); mode_force(6); expect("SPI m0", "SPI m0 8 9C 3A");
     spi_wave(0, 1, 8); mode_force(7); expect("SPI m1", "SPI m1 8 9C 3A");

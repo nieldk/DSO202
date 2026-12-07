@@ -9,14 +9,16 @@ static uint8_t par(uint16_t v)
 uint16_t dec_autobit(const uint16_t *s, uint16_t n, uint16_t thr)
 {
     uint16_t i, run = 1, min = 0;
+    uint8_t first = 1;       /* the first run is cut by the capture start */
 
     for (i = 1; i < n; i++) {
         if ((s[i] > thr) == (s[i - 1] > thr)) {
             run++;
             continue;
         }
-        if (run >= 2 && (!min || run < min))
+        if (!first && run >= 2 && (!min || run < min))
             min = run;
+        first = 0;
         run = 1;
     }
     return min * 16;

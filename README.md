@@ -40,7 +40,7 @@ Short press of PWR steps through the presets, then off:
 3. SPI m0, m1, m2, m3 (8 bit, MSB first), SPI m0 16 bit
 
 Wiring and behaviour
-- UART: signal on channel A. Baud rate is found from the shortest pulse. A `*` after a byte marks a parity error.
+- UART: signal on channel A. The baud rate is measured from the shortest pulse and shown, snapped to a standard rate within 3%. It is shown only for timebases of 10 uS/div and slower, where the sample rate is real. The rate comes from the stock timer tables, 144 MHz / (PSC x ARR), which match the 25 pixels per division scale. A `*` after a byte marks a parity error.
 - I2C: channel A = SCL, channel B = SDA. Shows `S`, `P`, bytes, `R` or `W` after the address, `!` for NACK.
 - SPI: channel A = clock, channel B = data.
 - Each channel's threshold is the middle of its min and max. The signal needs at least 200 counts peak to peak.
