@@ -26,3 +26,7 @@ Protocol readout (experimental, not run on hardware)
 - Thresholds are the mid-range of each channel.
 - Hex at y=205, ASCII at y=195, top of the wave window. Screen position is unchecked.
 - Cost: about 1.0 KB of flash and 192 bytes of RAM. About 128 bytes remain above the reserved 0x600 stack.
+
+Host test of the readout text (stubbed stock headers, no SRC needed)
+    cd gcc/test && gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c -o hu && ./hu
+Checked: UART `48 69 21`, I2C `S A0W 3C P`, SPI `9C 3A`, and a dash when there is no signal.
