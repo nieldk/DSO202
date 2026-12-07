@@ -98,6 +98,8 @@ def gen_startup(text):
     o += ["", '.section .text.startup,"ax",%progbits', ".thumb_func",
           ".global Reset_Handler", ".type Reset_Handler,%function",
           "Reset_Handler:",
+          "    ldr r0, =0xE000ED88", "    ldr r1, [r0]", "    orr r1, r1, #0xF00000",
+          "    str r1, [r0]", "    dsb", "    isb",
           "    ldr r0, =_sdata", "    ldr r1, =_edata", "    ldr r2, =_sidata",
           "1:  cmp r0, r1", "    bcs 2f", "    ldr r3, [r2], #4",
           "    str r3, [r0], #4", "    b 1b",

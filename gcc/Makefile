@@ -14,12 +14,16 @@ CFLAGS := $(ARCH) -std=gnu11 -Os -ffunction-sections -fdata-sections -finput-cha
   -I$(SRC)/Libraries/CMSIS/Device \
   -I$(SRC)/Libraries/STM32F30x_StdPeriph_Driver/inc \
   -I$(SRC)/Libraries/STM32_USB-FS-Device_Driver/inc
+READOUT ?= 1
+ifeq ($(READOUT),1)
+RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c)
+WRAP := -Wl,--wrap=Keys_Detect
+endif
 APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c,$(wildcard $(SRC)/ALL/Src/*.c))
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
          $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c \
-         $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) \
-         $(abspath src/dec_ui.c)
+         $(RO_C)
 OBJS := $(patsubst %.c,build/%.o,$(notdir $(APP_C) $(LIB_C)))
 ASMS := $(GEN)/Display.o $(GEN)/startup.o $(GEN)/dfu_bios.o
 vpath %.c $(dir $(APP_C) $(LIB_C))
@@ -38,7 +42,7 @@ build/%.o: %.c $(GEN)/.stamp
 	$(CC) $(CFLAGS) -c $< -o $@
 build/ds202app.elf: $(OBJS) $(ASMS) ds202.ld
 	$(CC) $(ARCH) -nostartfiles --specs=nano.specs -Wl,--gc-sections \
-	  -Wl,--wrap=Keys_Detect -Wl,-Map,build/ds202app.map -T ds202.ld $(OBJS) $(ASMS) \
+	  $(WRAP) -Wl,-Map,build/ds202app.map -T ds202.ld $(OBJS) $(ASMS) \
 	  $(SRC)/ALL/Src/Ident.o -lc -lgcc -lnosys -o $@
 	arm-none-eabi-size $@
 build/ds202app.hex: build/ds202app.elf

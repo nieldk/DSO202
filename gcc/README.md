@@ -31,3 +31,10 @@ Protocol readout (experimental, not run on hardware)
 Host test of the readout text (stubbed stock headers, no SRC needed)
     cd gcc/test && gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c -o hu && ./hu
 Asserts every preset against synthetic captures, a parity-error case and the no-signal dash.
+
+## Bisecting a build that shows no GUI
+
+`make SRC=... READOUT=0` builds the stock app without the decoders, FFT and the
+`Keys_Detect` wrap. If that image boots and the default one does not, the fault
+is in the readout code. `Reset_Handler` enables the FPU (CPACR) like the stock
+startup does, in case the BIOS uses FPU instructions.
