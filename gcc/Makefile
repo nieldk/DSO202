@@ -9,7 +9,7 @@ GEN := build/gen
 CC  := arm-none-eabi-gcc
 ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 CFLAGS := $(ARCH) -std=gnu11 -Os -ffunction-sections -fdata-sections -finput-charset=latin1 -w \
-  -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim \
+  -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim -I../decoders \
   -I$(SRC)/ALL/Inc -I$(SRC)/ALL/Src -I$(SRC)/Libraries/CMSIS/Device/Include \
   -I$(SRC)/Libraries/CMSIS/Device \
   -I$(SRC)/Libraries/STM32F30x_StdPeriph_Driver/inc \
@@ -18,7 +18,7 @@ APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c,$(wildcard $(SRC)/ALL/Src/
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
          $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c \
-         $(abspath ../decoders/decode.c)
+         $(abspath ../decoders/decode.c) $(abspath src/dec_ui.c)
 OBJS := $(patsubst %.c,build/%.o,$(notdir $(APP_C) $(LIB_C)))
 ASMS := $(GEN)/Display.o $(GEN)/startup.o $(GEN)/dfu_bios.o
 vpath %.c $(dir $(APP_C) $(LIB_C))
@@ -37,7 +37,7 @@ build/%.o: %.c $(GEN)/.stamp
 	$(CC) $(CFLAGS) -c $< -o $@
 build/ds202app.elf: $(OBJS) $(ASMS) ds202.ld
 	$(CC) $(ARCH) -nostartfiles --specs=nano.specs -Wl,--gc-sections \
-	  -Wl,-Map,build/ds202app.map -T ds202.ld $(OBJS) $(ASMS) \
+	  -Wl,--wrap=Keys_Detect -Wl,-Map,build/ds202app.map -T ds202.ld $(OBJS) $(ASMS) \
 	  $(SRC)/ALL/Src/Ident.o -lc -lgcc -lnosys -o $@
 	arm-none-eabi-size $@
 build/ds202app.hex: build/ds202app.elf

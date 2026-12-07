@@ -38,6 +38,7 @@ int main(void)
                 uart_wave(m, 6, spb, par, inv);
                 n = dec_uart(a, N, 100, inv, spb * 16, 8, par, o, 32);
                 CHECK(n == 6);
+                CHECK(dec_autobit(a, N, 100) == spb * 16);
                 for (i = 0; i < n && i < 6; i++) {
                     CHECK(o[i].data == m[i]);
                     CHECK(o[i].flags == 0);

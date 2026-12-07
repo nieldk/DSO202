@@ -16,3 +16,9 @@ Result (arm-none-eabi-gcc 13.2.1, -Os, newlib-nano, soft float)
 - RAM: 40632 bytes including the stack (stock: 40576). 328 bytes free.
 
 Status: builds and links. Not run on hardware. Display.s needed fixes: BL inside IT blocks is rewritten as a skip branch, wide ADD/SUB immediates use ADDW/SUBW, and every label is flagged Thumb (newer ld rejects branches to untyped symbols). The BIOS stubs load the fixed address with ldr/bx instead of b.w.
+
+UART readout (experimental, not run on hardware)
+- gcc/src/dec_ui.c wraps Keys_Detect with `-Wl,--wrap`, so no stock source is changed.
+- Short press of PWR toggles it. Channel A, 8N1, baud found from the shortest pulse, threshold at mid-range, idle level by majority.
+- Draws 16 bytes as hex (y=205) and ASCII (y=195) at the top of the wave window. Screen position is unchecked.
+- Cost: 912 bytes of flash, 192 bytes of RAM. 132 bytes remain above the reserved 0x600 stack.

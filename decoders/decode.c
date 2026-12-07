@@ -6,6 +6,22 @@ static uint8_t par(uint16_t v)
     return v & 1;
 }
 
+uint16_t dec_autobit(const uint16_t *s, uint16_t n, uint16_t thr)
+{
+    uint16_t i, run = 1, min = 0;
+
+    for (i = 1; i < n; i++) {
+        if ((s[i] > thr) == (s[i - 1] > thr)) {
+            run++;
+            continue;
+        }
+        if (run >= 2 && (!min || run < min))
+            min = run;
+        run = 1;
+    }
+    return min * 16;
+}
+
 uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
                   uint16_t spb16, uint8_t nbits, uint8_t parity,
                   dec_item_t *out, uint16_t max)
