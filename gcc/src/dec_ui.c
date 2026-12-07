@@ -33,6 +33,7 @@ extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
 extern u16 Smpl[];
 extern volatile u32 SysCnt;   /* ms, wraps at 1000 */
 #define HOLD_MS 1500
+#define MIN_VPP 48            /* ADC counts, idle noise measures 8 to 15 */
 extern uc16 PSC[], ARR[];   /* stock sample timer tables */
 
 #define TIM_CLK 144000000UL   /* Fs = TIM_CLK / (PSC * ARR), matches the 25 px/div scale */
@@ -229,7 +230,7 @@ static void uart(u16 n, const preset_t *c)
     for (i = 0; i < n; i++)
         above += Smpl[i] > thr;
     spb = dec_autobit(Smpl, n, thr);
-    if (spb < 3 * 16 || PvppA < 200) {
+    if (spb < 3 * 16 || PvppA < MIN_VPP) {
         if (fmt && !latch) {
             label();
             put('-');
@@ -248,7 +249,7 @@ static void uart(u16 n, const preset_t *c)
         cnt = dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it,
                       NITEM);
     found = cnt > 0;
-    if (!found && PvppA >= 200)
+    if (!found && PvppA >= MIN_VPP)
         fmt = 1;                         /* a real signal that fails: show why */
     if (!found && !fmt)
         return;
@@ -283,7 +284,7 @@ static void i2c(u16 n)
 {
     u16 k, cnt;
 
-    if (PvppA < 200 || PvppB < 200) {
+    if (PvppA < MIN_VPP || PvppB < MIN_VPP) {
         if (fmt) {
             label();
             put('-');
@@ -321,7 +322,7 @@ static void spi(u16 n, const preset_t *c)
 {
     u16 k, cnt;
 
-    if (PvppA < 200 || PvppB < 200) {
+    if (PvppA < MIN_VPP || PvppB < MIN_VPP) {
         if (fmt) {
             label();
             put('-');
@@ -374,7 +375,7 @@ static void fft(void)
         return;
     label();
     if (PopMenu1_Value[WIN_Depth] > 2 || !fs || PopMenu1_Value[TIM_Base] > 11 ||
-        PvppA < 200) {
+        PvppA < MIN_VPP) {
         put('-');
         return;
     }
