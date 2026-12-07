@@ -1,11 +1,72 @@
 # DSO202
 
-Work on Wildcat-style firmware features for the Miniware DS202 (STM32F303VC).
+Wildcat-style features for the Miniware DS202 (STM32F303VC), built on the stock DS202 APP 1.28.
 
-Status: planning. See docs/wildcat-port-map.md.
+Status: the GCC build links and the decoders pass host tests. Nothing has been run on a DS202 yet.
 
-Reference trees
+## What is here
+
+| Path | Content |
+|---|---|
+| `gcc/` | GCC build of the stock APP 1.28, plus the protocol readout (`gcc/src/dec_ui.c`) |
+| `decoders/` | Hardware-free UART, I2C and SPI decoders with host tests |
+| `docs/wildcat-port-map.md` | Wildcat feature to source map, flash and RAM measurements |
+
+No third-party source is stored here. Neither reference repo showed a license file.
+
+## Build
+
+Needs arm-none-eabi-gcc, binutils, make and python3.
+
+    git clone https://github.com/xjtuecho/MiniDSO.git
+    git clone https://github.com/nieldk/DSO202.git
+    cd DSO202/gcc
+    make SRC=/path/to/MiniDSO/DS202/DS202_APP_1.28
+
+Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
+After changing `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated.
+The `wchar_t` warning for the closed `Ident.o` is harmless.
+
+## Flash
+
+The upstream tree has no flashing instructions, so none are given here. Use the route you already use for the stock `DS202APP.hex`. Keep that stock hex so you can restore it.
+
+## Use the protocol readout
+
+Short press of PWR steps through the presets, then off:
+
+1. UART 8N1, 8E1, 8O1, 7E1
+2. I2C
+3. SPI m0, m1, m2, m3 (8 bit, MSB first), SPI m0 16 bit
+
+Wiring and behaviour
+- UART: signal on channel A. Baud rate is found from the shortest pulse. A `*` after a byte marks a parity error.
+- I2C: channel A = SCL, channel B = SDA. Shows `S`, `P`, bytes, `R` or `W` after the address, `!` for NACK.
+- SPI: channel A = clock, channel B = data.
+- Each channel's threshold is the middle of its min and max. The signal needs at least 200 counts peak to peak.
+- Hex shows at the top of the wave window (y=205) with ASCII below (y=195).
+- If the line shows a dash, there is no usable signal. UART needs at least 3 samples per bit, so slow the timebase down until bits are wider.
+
+First hardware test: UART 9600 8N1 on channel A, send a short string, press PWR once.
+
+## Test without hardware
+
+    cd decoders
+    gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined decode.c test_decode.c -o t && ./t
+
+    cd gcc/test
+    gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c -o hu && ./hu
+
+Both print `ok` or `all ok`.
+
+## Known limits
+
+- Unverified on hardware: screen position of the readout, PWR key handling, capture timing.
+- RAM is tight: about 120 bytes remain above the reserved 0x600 stack.
+- SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
+- No UART break or glitch handling, no SPI chip select.
+
+## Reference trees
+
 - DS202 stock app source: xjtuecho/MiniDSO, DS202/DS202_APP_1.28
 - Wildcat DS203 firmware: MotoMaxis/DS203-DSOQuad, WildcatV6.5
-
-No third-party source is copied here yet. Neither reference repo showed a license file.
