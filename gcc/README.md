@@ -53,3 +53,7 @@ that hangs. Use with `READOUT=0`.
 ends, and the screen stays on the boot logo.
 
 `POPUP=0` builds the readout without the popup (direct text on the screen, may flicker). Use it to tell a popup problem from a decoder problem.
+
+Decoding runs only when `Process` restarts the capture. Menu and key code
+also call `ADC_Start`; drawing the popup there corrupted the stock menu
+state and froze the app when leaving the menu.

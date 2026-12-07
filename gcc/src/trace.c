@@ -57,6 +57,7 @@ void __wrap_ClrScrn(u16 c)
 /* main loop: first two passes only */
 extern void Process(void), __DrawWindow(u8 *), Keys_Detect(void);
 void __real_Process(void);
-void __wrap_Process(void) { static u8 n; if (n < 2) { n++; mark("Process", '<'); } __real_Process(); }
+void dec_proc(u8 on);
+void __wrap_Process(void) { static u8 n; if (n < 2) { n++; mark("Process", '<'); } dec_proc(1); __real_Process(); dec_proc(0); }
 void __real___DrawWindow(u8 *p);
 void __wrap___DrawWindow(u8 *p) { static u8 n; if (n < 2) { n++; mark("__DrawWindow", '<'); } __real___DrawWindow(p); }

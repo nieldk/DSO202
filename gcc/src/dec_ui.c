@@ -462,10 +462,29 @@ static u8 poll(void)
 /* Process restarts the capture right after it completes, so decode here,
    while the finished buffer is still intact. */
 extern void __real_ADC_Start(void);
+static u8 in_proc;           /* ADC_Start is called from Process */
+
+void dec_proc(u8 on)
+{
+    in_proc = on;
+}
+
+#ifndef TRACE_BUILD
+extern void __real_Process(void);
+void __wrap_Process(void)
+{
+    in_proc = 1;
+    __real_Process();
+    in_proc = 0;
+}
+#endif
+
+/* Menu and key code also restart the capture. Decoding there would draw the
+   popup while a stock menu owns the popup layer, so only Process decodes. */
 void __wrap_ADC_Start(void)
 {
     found = 0;
-    if (mode) {
+    if (mode && in_proc) {
         poll();
         if (found) {             /* data collected: stop and keep the screen */
             Status = STOP;

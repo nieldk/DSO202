@@ -18,6 +18,7 @@ u8 Status;
 void Update_Status(void) {}
 void __real_ADC_Start(void) {}
 void __real_Keys_Detect(void) {}
+void __real_Process(void) {}
 static char LH[64], L205[64], L195[64];
 static char CMP[128];
 void DispStr6x8(u16 x, u16 y, u8 m, u8 *s)
@@ -43,6 +44,7 @@ void Pop_STR6x8(u16 x, u16 y, u8 m, u8 *s)
 void PopPixel(u8 c) { (void)c; pix++; }
 void __wrap_Keys_Detect(void);
 void __wrap_ADC_Start(void);
+void dec_proc(unsigned char on);
 
 static void stats(void)
 {
@@ -151,8 +153,12 @@ int main(void)
     spi_wave(1, 1, 8); mode_force(9); expect("SPI m3", "SPI m3 8 9C 3A");
     spi_wave(0, 0, 16); mode_force(10); expect("SPI 16", "SPI m0 16 9C3A A55A");
     uart_wave(8, 0, 12); mode_force(1); Status = 0;
-    for (int i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start(); }
+    for (int i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0); }
     if (Status != 2) { printf("FAIL stop on data\n"); fails++; }
+    /* menu code restarting the capture must not decode or draw */
+    Status = 0; stats(); uart_wave(8, 0, 12); mode_force(1);
+    SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start();
+    if (Status == 2) { printf("FAIL decoded outside Process\n"); fails++; }
     Status = 0;
     for (int i = 0; i < 512; i++)
         Smpl[i] = 2048 + (int)(1000 * sin(2 * M_PI * 20 * i / 512.0));
@@ -174,10 +180,10 @@ int main(void)
     /* a burst between hold periods is still caught */
     mode_force(1); Status = 0;
     PvppA = 10;
-    SysCnt = (SysCnt + 100) % 1000; __wrap_ADC_Start();
+    SysCnt = (SysCnt + 100) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0);
     if (Status == 2) { printf("FAIL stop on noise\n"); fails++; }
     stats(); uart_wave(8, 0, 12);
-    SysCnt = (SysCnt + 100) % 1000; __wrap_ADC_Start();
+    SysCnt = (SysCnt + 100) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0);
     if (Status != 2) { printf("FAIL burst inside hold\n"); fails++; }
     /* popup path */
     Status = 0;

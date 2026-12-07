@@ -18,10 +18,11 @@ CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sr
 READOUT ?= 1
 ifeq ($(READOUT),1)
 RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c)
-WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start
+WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process
 endif
 TRACE ?= 0
 ifeq ($(TRACE),1)
+CFLAGS += -DTRACE_BUILD
 RO_C += $(abspath src/trace.c)
 WRAP += $(foreach f,Read_CalFlag Zero_Align Save_Kpg Read_Kpg Load_Param ClrScrn Show_Title Show_Menu Update_Proc_All Update_Label Battery_Show Process __DrawWindow,-Wl,--wrap=$(f))
 endif
