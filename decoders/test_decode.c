@@ -2,14 +2,14 @@
 #include <string.h>
 #include "decode.h"
 #define N 4000
-static uint8_t a[N], b[N];
+static uint16_t a[N], b[N];
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
 
 static void uart_wave(const uint8_t *msg, int len, int spb, int parity, int inv)
 {
     int p = 40, i, k;
-    memset(a, inv ? 20 : 200, N);
+    for (int z = 0; z < N; z++) a[z] = inv ? 20 : 200;
     for (i = 0; i < len; i++) {
         int ones = 0;
         for (k = 0; k < spb; k++) a[p++] = inv ? 200 : 20;  /* start */
@@ -52,7 +52,7 @@ int main(void)
     {
         int p = 10, k, bits[40], nb = 0;
         uint8_t bytes[2] = { 0xA0, 0xA5 };
-        memset(a, 1, N); memset(b, 1, N);
+        for (int z = 0; z < N; z++) a[z] = b[z] = 1;
         for (i = 0; i < 2; i++) {
             for (k = 7; k >= 0; k--) bits[nb++] = (bytes[i] >> k) & 1;
             bits[nb++] = 0;  /* ack */
@@ -84,7 +84,7 @@ int main(void)
             for (int msb = 0; msb < 2; msb++) {
                 uint8_t w[2] = { 0x9C, 0x3A };
                 int p = 10, k;
-                memset(a, cpol, N); memset(b, 0, N);
+                for (int z = 0; z < N; z++) { a[z] = cpol; b[z] = 0; }
                 for (i = 0; i < 2; i++)
                     for (k = 0; k < 8; k++) {
                         int bit = msb ? (w[i] >> (7 - k)) & 1 : (w[i] >> k) & 1;

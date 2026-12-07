@@ -17,7 +17,8 @@ CFLAGS := $(ARCH) -std=gnu11 -Os -ffunction-sections -fdata-sections -finput-cha
 APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c,$(wildcard $(SRC)/ALL/Src/*.c))
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
-         $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c
+         $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c \
+         $(abspath ../decoders/decode.c)
 OBJS := $(patsubst %.c,build/%.o,$(notdir $(APP_C) $(LIB_C)))
 ASMS := $(GEN)/Display.o $(GEN)/startup.o $(GEN)/dfu_bios.o
 vpath %.c $(dir $(APP_C) $(LIB_C))

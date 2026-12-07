@@ -6,7 +6,7 @@ static uint8_t par(uint16_t v)
     return v & 1;
 }
 
-uint16_t dec_uart(const uint8_t *s, uint16_t n, uint8_t thr, uint8_t inv,
+uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
                   uint16_t spb16, uint8_t nbits, uint8_t parity,
                   dec_item_t *out, uint16_t max)
 {
@@ -56,8 +56,8 @@ uint16_t dec_uart(const uint8_t *s, uint16_t n, uint8_t thr, uint8_t inv,
     return cnt;
 }
 
-uint16_t dec_i2c(const uint8_t *scl, const uint8_t *sda, uint16_t n,
-                 uint8_t thr, dec_item_t *out, uint16_t max)
+uint16_t dec_i2c(const uint16_t *scl, const uint16_t *sda, uint16_t n,
+                 uint16_t thr, dec_item_t *out, uint16_t max)
 {
     uint16_t i, cnt = 0, start = 0, w = 0;
     uint8_t k = 0, first = 0, inb = 0;
@@ -89,8 +89,8 @@ uint16_t dec_i2c(const uint8_t *scl, const uint8_t *sda, uint16_t n,
     return cnt;
 }
 
-uint16_t dec_spi(const uint8_t *clk, const uint8_t *dat, uint16_t n,
-                 uint8_t thr, uint8_t cpol, uint8_t cpha, uint8_t msb_first,
+uint16_t dec_spi(const uint16_t *clk, const uint16_t *dat, uint16_t n,
+                 uint16_t thr, uint8_t cpol, uint8_t cpha, uint8_t msb_first,
                  uint8_t nbits, uint16_t gap, dec_item_t *out, uint16_t max)
 {
     uint16_t i, cnt = 0, w = 0, start = 0, idle = 0;
