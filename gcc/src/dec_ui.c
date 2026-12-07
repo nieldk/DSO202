@@ -59,6 +59,8 @@ static const preset_t pre[] = {
 };
 #define NPRE (sizeof(pre) / sizeof(pre[0]))
 static u8 found;              /* last decode produced data */
+static u8 fmt;                /* this decode may rewrite the shown text */
+static u32 age = HOLD_MS;     /* ms since the shown text was rewritten */
 static u8 mode;               /* 0 = off, n = pre[n - 1] */
 static dec_item_t it[NITEM];
 static u8 head[COLS + 1], hex[COLS + 1], txt[COLS + 1];
@@ -129,6 +131,7 @@ static void label(void)
 {
     const char *s = pre[mode - 1].label;
 
+    clear();
     while (*s)
         put(*s++);
     put(' ');
@@ -201,21 +204,26 @@ static void uart(u16 n, const preset_t *c)
     for (i = 0; i < n; i++)
         above += Smpl[i] > thr;
     spb = dec_autobit(Smpl, n, thr);
-    label();
     if (spb < 3 * 16 || PvppA < 200) {
-        put('-');
-        diag(spb, n);
+        if (fmt) {
+            label();
+            put('-');
+            diag(spb, n);
+        }
         return;
     }
+    cnt = dec_uart(Smpl, n, thr, above < n / 2, spb, c->nbits, c->parity,
+                  it, NITEM);
+    found = cnt > 0;
+    if (!found && !fmt)
+        return;
+    view(n, cnt);
+    label();
     if ((v = baud_of(spb))) {
         put_num(v);
         put(' ');
     }
     data();
-    cnt = dec_uart(Smpl, n, thr, above < n / 2, spb, c->nbits, c->parity,
-                  it, NITEM);
-    found = cnt > 0;
-    view(n, cnt);
     for (k = 0; k < cnt; k++) {
         put_txt(pos + 1, it[k].data);
         put_hex(it[k].data);
@@ -228,13 +236,17 @@ static void i2c(u16 n)
     u16 k, cnt;
 
     if (PvppA < 200 || PvppB < 200) {
-        label();
-        put('-');
+        if (fmt) {
+            label();
+            put('-');
+        }
         return;
     }
     cnt = dec_i2c(Smpl, Smpl + 8192, n, (PmaxA + PminA) / 2,
                   (PmaxB + PminB) / 2, it, NITEM);
     found = cnt > 0;
+    if (!found && !fmt)
+        return;
     view(n, cnt);
     label();
     data();
@@ -261,16 +273,21 @@ static void spi(u16 n, const preset_t *c)
 {
     u16 k, cnt;
 
-    label();
     if (PvppA < 200 || PvppB < 200) {
-        put('-');
+        if (fmt) {
+            label();
+            put('-');
+        }
         return;
     }
     cnt = dec_spi(Smpl, Smpl + 8192, n, (PmaxA + PminA) / 2,
                   (PmaxB + PminB) / 2, c->cpol, c->cpha, c->msb,
                   c->nbits, 0, it, NITEM);
     found = cnt > 0;
+    if (!found && !fmt)
+        return;
     view(n, cnt);
+    label();
     data();
     for (k = 0; k < cnt; k++) {
         if (c->nbits > 8)
@@ -305,6 +322,8 @@ static void fft(void)
     u32 fs = fs_of();
     u8 n, k;
 
+    if (!fmt)
+        return;
     label();
     if (PopMenu1_Value[WIN_Depth] > 2 || !fs || PopMenu1_Value[TIM_Base] > 11 ||
         PvppA < 200) {
@@ -390,9 +409,12 @@ static u8 direct(void)
     return !POPUP || (PopType & DEMO_POP);
 }
 
-static u32 age = HOLD_MS;     /* ms since the last decode */
+static u8 redo;               /* decode the frozen capture again */
 
-static void poll(void)
+/* Decode every finished capture. The shown text is only rewritten when data
+   was found or HOLD_MS has passed, so failure numbers stay readable.
+   Returns 1 when a capture was decoded. */
+static u8 poll(void)
 {
     static u32 last;
     u16 n = DEPTH[PopMenu1_Value[WIN_Depth]];
@@ -400,14 +422,11 @@ static void poll(void)
     u32 now = SysCnt;
 
     if (DMA_CH_A->CNDTR)
-        return;                          /* capture still running */
+        return 0;                        /* capture still running */
     age += (now + 1000 - last) % 1000;
     last = now;
-    if (age < HOLD_MS)
-        return;                          /* keep the text readable */
-    age = 0;
+    fmt = age >= HOLD_MS;
     found = 0;
-    clear();
     v0 = 0;
     v1 = n;
     c = &pre[mode - 1];
@@ -419,12 +438,16 @@ static void poll(void)
         i2c(n);
     else
         spi(n, c);
+    if (!found && !fmt)
+        return 1;                        /* keep the shown result */
+    age = 0;
     if (direct())
-        return;                          /* demo window owns the popup layer */
+        return 1;                        /* demo window owns the popup layer */
     if (PopType & BLOCKING)
         shown = 0;
     else
         render(n);
+    return 1;
 }
 
 /* Process restarts the capture right after it completes, so decode here,
@@ -454,8 +477,11 @@ void __wrap_Keys_Detect(void)
         clear();
         if (mode)
             label();
+        v0 = 0;
+        v1 = DEPTH[PopMenu1_Value[WIN_Depth]];
         shown = 0;
         age = HOLD_MS;
+        redo = 1;
         Beep(50);
     }
     prev = KeyIn;
@@ -465,7 +491,8 @@ void __wrap_Keys_Detect(void)
         shown = 0;
         return;
     }
-    poll();
+    if ((Status != STOP || redo) && poll())
+        redo = 0;                /* a frozen capture is decoded once per mode */
     if (direct()) {
         show();      /* no free popup layer: draw direct, every pass */
     } else if (PopType & BLOCKING) {

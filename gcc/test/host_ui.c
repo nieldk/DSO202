@@ -153,6 +153,7 @@ int main(void)
     uart_wave(8, 0, 12); mode_force(1); Status = 0;
     for (int i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start(); }
     if (Status != 2) { printf("FAIL stop on data\n"); fails++; }
+    Status = 0;
     for (int i = 0; i < 512; i++)
         Smpl[i] = 2048 + (int)(1000 * sin(2 * M_PI * 20 * i / 512.0));
     mode_force(11); expect("FFT", "FFT 512 19.53k");
@@ -166,7 +167,16 @@ int main(void)
     for (int i = 0; i < N; i++) Smpl[i] = Smpl[8192 + i] = 2000;
     PvppA = PvppB = 10; mode_force(1); expect("no signal", "UART 8N1 -");
     mode_force(0);
+    /* a burst between hold periods is still caught */
+    mode_force(1); Status = 0;
+    PvppA = 10;
+    SysCnt = (SysCnt + 100) % 1000; __wrap_ADC_Start();
+    if (Status == 2) { printf("FAIL stop on noise\n"); fails++; }
+    stats(); uart_wave(8, 0, 12);
+    SysCnt = (SysCnt + 100) % 1000; __wrap_ADC_Start();
+    if (Status != 2) { printf("FAIL burst inside hold\n"); fails++; }
     /* popup path */
+    Status = 0;
     stats();
     PopType = 0;
     PopMenu1_Value[TIM_Base] = 5;
