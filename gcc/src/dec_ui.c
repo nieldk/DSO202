@@ -218,6 +218,8 @@ static void runs(u16 n, u16 thr)
     }
 }
 
+static u8 latch;              /* a failed strong capture stays shown */
+
 static void uart(u16 n, const preset_t *c)
 {
     u16 thr = (PmaxA + PminA) / 2, i, above = 0, spb, cnt, k;
@@ -228,7 +230,7 @@ static void uart(u16 n, const preset_t *c)
         above += Smpl[i] > thr;
     spb = dec_autobit(Smpl, n, thr);
     if (spb < 3 * 16 || PvppA < 200) {
-        if (fmt) {
+        if (fmt && !latch) {
             label();
             put('-');
             diag(spb, n);
@@ -252,6 +254,7 @@ static void uart(u16 n, const preset_t *c)
         return;
     view(n, cnt);
     label();
+    latch = !found;
     if (!found) {
         put('-');
         diag(spb, n);
@@ -550,6 +553,7 @@ void __wrap_Keys_Detect(void)
     __real_Keys_Detect();
     if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP)) {
         mode = (mode + 1) % (NPRE + 1);
+        latch = 0;
         clear();
         if (mode)
             label();

@@ -163,6 +163,11 @@ int main(void)
     SysCnt = (SysCnt + 100) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0);
     KeyIn = 0; __wrap_Keys_Detect();
     if (strncmp(LH, "UART 8N1 - s", 12)) { printf("FAIL strong failure |%s|\n", LH); fails++; }
+    /* later idle captures must not wipe the failure */
+    PvppA = PvppB = 10; wait_hold();
+    SysCnt = (SysCnt + 900) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0);
+    KeyIn = 0; __wrap_Keys_Detect();
+    if (!strstr(LH, "v2000")) { printf("FAIL failure latched |%s|\n", LH); fails++; }
     /* menu code restarting the capture must not decode or draw */
     Status = 0; stats(); uart_wave(8, 0, 12); mode_force(1);
     SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start();
