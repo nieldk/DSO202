@@ -167,6 +167,10 @@ int main(void)
     for (int i = 0; i < N; i++) Smpl[i] = Smpl[8192 + i] = 2000;
     PvppA = PvppB = 10; mode_force(1); expect("no signal", "UART 8N1 -");
     mode_force(0);
+    /* long low tail makes the majority idle level wrong */
+    PopType = DEMO_POP; stats(); uart_wave(8, 0, 12);
+    for (int i = 1200; i < N; i++) Smpl[i] = 1000;
+    mode_force(1); wait_hold(); expect("wrong idle", "UART 8N1 41667 48 69 21");
     /* a burst between hold periods is still caught */
     mode_force(1); Status = 0;
     PvppA = 10;

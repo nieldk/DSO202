@@ -199,6 +199,7 @@ static void diag(u16 spb, u16 n)
 static void uart(u16 n, const preset_t *c)
 {
     u16 thr = (PmaxA + PminA) / 2, i, above = 0, spb, cnt, k;
+    u8 inv;
     u32 v;
 
     for (i = 0; i < n; i++)
@@ -212,8 +213,16 @@ static void uart(u16 n, const preset_t *c)
         }
         return;
     }
-    cnt = dec_uart(Smpl, n, thr, above < n / 2, spb, c->nbits, c->parity,
-                  it, NITEM);
+    inv = above < n / 2;                 /* idle level by majority */
+    cnt = dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it, NITEM);
+    /* a long quiet stretch can fool the majority: the polarity with more
+       valid frames wins, ties keep the majority guess */
+    k = dec_uart(Smpl, n, thr, !inv, spb, c->nbits, c->parity, it, NITEM);
+    if (k > cnt)
+        cnt = k;
+    else
+        cnt = dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it,
+                      NITEM);
     found = cnt > 0;
     if (!found && !fmt)
         return;
