@@ -1,0 +1,46 @@
+# GCC build of the stock DS202 APP 1.28 (arm-none-eabi-gcc)
+# SRC: local checkout of xjtuecho/MiniDSO, directory DS202/DS202_APP_1.28
+ifneq ($(MAKECMDGOALS),clean)
+ifndef SRC
+$(error set SRC to the DS202_APP_1.28 directory)
+endif
+endif
+GEN := build/gen
+CC  := arm-none-eabi-gcc
+ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
+CFLAGS := $(ARCH) -Os -ffunction-sections -fdata-sections -finput-charset=latin1 -w \
+  -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim \
+  -I$(SRC)/ALL/Inc -I$(SRC)/ALL/Src -I$(SRC)/Libraries/CMSIS/Device/Include \
+  -I$(SRC)/Libraries/CMSIS/Device \
+  -I$(SRC)/Libraries/STM32F30x_StdPeriph_Driver/inc \
+  -I$(SRC)/Libraries/STM32_USB-FS-Device_Driver/inc
+APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c,$(wildcard $(SRC)/ALL/Src/*.c))
+LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
+         $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
+         $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c
+OBJS := $(patsubst %.c,build/%.o,$(notdir $(APP_C) $(LIB_C)))
+ASMS := $(GEN)/Display.o $(GEN)/startup.o $(GEN)/dfu_bios.o
+vpath %.c $(dir $(APP_C) $(LIB_C))
+
+all: build/ds202app.elf build/ds202app.hex
+
+$(GEN)/.stamp:
+	mkdir -p $(GEN)
+	python3 -I scripts/prepare.py $(SRC) $(GEN)
+	touch $@
+$(GEN)/%.o: $(GEN)/%.S $(GEN)/.stamp
+	$(CC) $(ARCH) -c $< -o $@
+$(GEN)/Display.S $(GEN)/startup.S $(GEN)/dfu_bios.S: $(GEN)/.stamp
+build/%.o: %.c $(GEN)/.stamp
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+build/ds202app.elf: $(OBJS) $(ASMS) ds202.ld
+	$(CC) $(ARCH) -nostartfiles --specs=nano.specs -Wl,--gc-sections \
+	  -Wl,-Map,build/ds202app.map -T ds202.ld $(OBJS) $(ASMS) \
+	  $(SRC)/ALL/Src/Ident.o -lc -lgcc -lnosys -o $@
+	arm-none-eabi-size $@
+build/ds202app.hex: build/ds202app.elf
+	arm-none-eabi-objcopy -O ihex $< $@
+clean:
+	rm -rf build
+.PHONY: all clean
