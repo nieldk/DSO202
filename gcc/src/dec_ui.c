@@ -19,7 +19,7 @@
 #define HEX_Y 205
 #define TXT_Y 195
 /* popup: OpenPop(x, y, height, width), rows count from the bottom */
-#define PX 30
+#define PX 8                  /* PX + PW < 251, the width with the menu open */
 #define PY 6
 #define PH 56                 /* multiple of 8: word aligned popup columns */
 #define PW 236
