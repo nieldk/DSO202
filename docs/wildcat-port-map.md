@@ -57,7 +57,28 @@ Not located: persistence mode. I did not find it by function name, so it is unma
 - SecBuff depends on `LARGEST_SECTOR_SIZE`, which I did not resolve, so it is not counted.
 - V5.6 link map: `.data` 0x6FC plus `.bss` 0x9F64, about 42.6KB. No V6.5 map exists in the repo.
 - STM32F303VC per ST: up to 40KB SRAM plus 8KB CCM.
-- DS202 app buffer sizes were not measured.
+- Stock DS202 app measurements are in section 3a.
+
+## 3a. Stock DS202 APP 1.28 measurements (from the prebuilt ALL.out and DS202APP.hex)
+
+Flash
+- Image: 92380 bytes at 0x08008000 to 0x0801E8DC.
+- APP1 slot: 0x08008000 to 0x08020000 (96KB), next slot `APP_SECD` at 0x08020000. The stock app fits its slot.
+- Wildcat V6.5 image: 198280 bytes in 3 ranges. It only fits if repacked into 0x08008000 to 0x0803D000 (217088 bytes), which takes both app slots.
+
+Static RAM (SRAM at 0x20000000)
+- Used: 40576 bytes of 40960 (0x2BC + 0x95C4 + 0x600). 384 bytes free.
+- Smpl: 32768 bytes, 8192 words of 4 bytes (two channels). DiskBuf (USB mass storage): 4156. FileBuff: 912.
+- CCM (0x10000000, 8KB): used as the display VRAM (`V_Buf = VRAM_PTR`).
+
+Fit estimate (rough, mixes V5.6 and V6.5 figures)
+- Wildcat DataBuf is 16384 bytes (4096 words), half of Smpl. Reusing that size frees 16384 bytes of SRAM.
+- Stock RAM outside Smpl is 7808 bytes (USB, file and system buffers).
+- Wildcat static RAM is about 42.6KB in the V5.6 map. 42.6KB plus 7.8KB, minus overlap in file buffers, is roughly 50KB against 48KB total (40KB SRAM plus 8KB CCM).
+- CCM is taken by VRAM, so effective headroom is smaller. The port needs buffer trimming (candidates: FFT arrays fr/fi 4096, RMSdata and OsFFTData 2800, TrackBuff 1588, Base2 to Base4 1206) or a shorter capture depth.
+
+Licenses
+- GitHub reports `license: null` for both xjtuecho/MiniDSO and MotoMaxis/DS203-DSOQuad (the latter is a fork of jelinj8/dso203). No third-party source is included in this repo.
 
 ## 4. Suggested order
 
@@ -69,6 +90,5 @@ Not located: persistence mode. I did not find it by function name, so it is unma
 
 ## 5. Not verified
 
-- Licenses for both repos.
-- The V6.5 RAM footprint and DS202 buffer sizes.
+- The V6.5 RAM footprint (no map in the repo).
 - The hardware-free counts are a screen only. Check the real build.
