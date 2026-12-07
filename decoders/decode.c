@@ -6,22 +6,46 @@ static uint8_t par(uint16_t v)
     return v & 1;
 }
 
+/* Bit time in 1/16 samples. The shortest run gives a first guess; then every
+   run of 1..9 bits is divided by the current guess and the guess is refit, so
+   a fractional samples-per-bit does not drift over a frame. */
 uint16_t dec_autobit(const uint16_t *s, uint16_t n, uint16_t thr)
 {
-    uint16_t i, run = 1, min = 0;
-    uint8_t first = 1;       /* the first run is cut by the capture start */
+    uint16_t i, run, min = 0;
+    uint32_t spb, sum, bits, nb;
+    uint8_t first, pass;
 
-    for (i = 1; i < n; i++) {
-        if ((s[i] > thr) == (s[i - 1] > thr)) {
-            run++;
-            continue;
-        }
-        if (!first && run >= 2 && (!min || run < min))
-            min = run;
-        first = 0;
+    for (pass = 0; pass < 4; pass++) {
+        first = 1;
         run = 1;
+        sum = bits = 0;
+        for (i = 1; i < n; i++) {
+            if ((s[i] > thr) == (s[i - 1] > thr)) {
+                run++;
+                continue;
+            }
+            if (!first && run >= 2) {
+                if (!pass) {
+                    if (!min || run < min)
+                        min = run;
+                } else if (run * 16UL <= spb * 19 / 2) {
+                    nb = (run * 16UL + spb / 2) / spb;
+                    sum += run;
+                    bits += nb ? nb : 1;
+                }
+            }
+            first = 0;
+            run = 1;
+        }
+        if (!pass) {
+            if (!min)
+                return 0;
+            spb = min * 16UL;
+        } else if (bits) {
+            spb = (sum * 16 + bits / 2) / bits;
+        }
     }
-    return min * 16;
+    return spb;
 }
 
 uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,

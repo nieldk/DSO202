@@ -158,7 +158,7 @@ int main(void)
     for (int i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0); }
     if (Status != 2) { printf("FAIL stop on data\n"); fails++; }
     /* strong signal, no frames: the reason stays up, with the first run lengths */
-    for (int i = 0; i < N; i++) Smpl[i] = (i % 9) < 5 ? 3000 : 1000;    /* every stop bit fails */
+    for (int i = 0; i < N; i++) Smpl[i] = (i % 12) < 4 ? 1000 : 3000;   /* every stop bit fails */
     stats(); mode_force(1); wait_hold(); Status = 0;
     SysCnt = (SysCnt + 100) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0);
     KeyIn = 0; __wrap_Keys_Detect();

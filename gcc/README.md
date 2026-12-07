@@ -29,6 +29,7 @@ Protocol readout (experimental, not run on hardware)
 - Cost: about 2.6 KB of flash and 204 bytes of RAM. About 116 bytes remain above the reserved 0x600 stack.
 
 Host test of the readout text (stubbed stock headers, no SRC needed)
+    cd decoders && gcc -I. -o /tmp/tb test_baud.c decode.c -lm && /tmp/tb
     cd gcc/test && gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c -o hu && ./hu
 Asserts every preset against synthetic captures, a parity-error case and the no-signal dash.
 
