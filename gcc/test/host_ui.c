@@ -13,6 +13,7 @@ static struct dma d; struct dma *DMA_CH_A = &d;
 uint16_t Smpl[2 * 8192];
 void SetColor(u16 b, u16 f) { (void)b; (void)f; }
 void Beep(u16 ms) { (void)ms; }
+volatile u32 SysCnt;
 void __real_ADC_Start(void) {}
 void __real_Keys_Detect(void) {}
 static char L205[64], L195[64];
@@ -24,13 +25,14 @@ static void stats(void)
     PmaxA = PmaxB = 3000; PminA = PminB = 1000; PvppA = PvppB = 2000;
 }
 static int cur;
+static void wait_hold(void) { int i; for (i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; KeyIn = 0; __wrap_Keys_Detect(); } }
 static void press(void) { KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect(); cur = (cur + 1) % 12; }
 
 static void mode_force(int n)
 {
     while (cur != n) press();
     if (n == 0) return;
-    KeyIn = 0; __wrap_Keys_Detect();
+    wait_hold();
 }
 static int fails;
 static void expect(const char *what, const char *want)
@@ -118,10 +120,10 @@ int main(void)
     mode_force(11); expect("FFT", "FFT 512 19.53k");
     for (int i = 0; i < 512; i++)
         Smpl[i] = 2048 + (int)(1000 * sin(2 * M_PI * 20 * i / 512.0) + 400 * sin(2 * M_PI * 150 * i / 512.0));
-    mode_force(11); KeyIn = 0; __wrap_Keys_Detect(); expect("FFT 2 tones", "FFT 512 19.53k 146.48k");
-    PopMenu1_Value[WIN_Depth] = 3; mode_force(11); KeyIn = 0; __wrap_Keys_Detect(); expect("FFT 8K", "FFT 512 -");
+    mode_force(11); wait_hold(); expect("FFT 2 tones", "FFT 512 19.53k 146.48k");
+    PopMenu1_Value[WIN_Depth] = 3; mode_force(11); wait_hold(); expect("FFT 8K", "FFT 512 -");
     PopMenu1_Value[WIN_Depth] = 0;
-    PopMenu1_Value[TIM_Base] = 2; KeyIn = 0; __wrap_Keys_Detect(); expect("FFT rate", "FFT 512 -");
+    PopMenu1_Value[TIM_Base] = 2; wait_hold(); expect("FFT rate", "FFT 512 -");
     PopMenu1_Value[TIM_Base] = 5;
     for (int i = 0; i < N; i++) Smpl[i] = Smpl[8192 + i] = 2000;
     PvppA = PvppB = 10; mode_force(1); expect("no signal", "UART 8N1 -");

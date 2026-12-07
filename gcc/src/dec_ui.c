@@ -21,6 +21,8 @@
 extern void __real_Keys_Detect(void);
 extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
 extern u16 Smpl[];
+extern volatile u32 SysCnt;   /* ms, wraps at 1000 */
+#define HOLD_MS 1500
 extern uc16 PSC[], ARR[];   /* stock sample timer tables */
 
 #define TIM_CLK 144000000UL   /* Fs = TIM_CLK / (PSC * ARR), matches the 25 px/div scale */
@@ -265,13 +267,22 @@ static void fft(void)
     }
 }
 
+static u32 age = HOLD_MS;     /* ms since the last decode */
+
 static void poll(void)
 {
+    static u32 last;
     u16 n = DEPTH[PopMenu1_Value[WIN_Depth]];
     const preset_t *c;
+    u32 now = SysCnt;
 
     if (DMA_CH_A->CNDTR)
         return;                          /* capture still running */
+    age += (now + 1000 - last) % 1000;
+    last = now;
+    if (age < HOLD_MS)
+        return;                          /* keep the text readable */
+    age = 0;
     clear();
     c = &pre[mode - 1];
     if (c->kind == K_UART)
@@ -302,6 +313,7 @@ void __wrap_Keys_Detect(void)
     if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP)) {
         mode = (mode + 1) % (NPRE + 1);
         clear();
+        age = HOLD_MS;
         Beep(50);
     }
     prev = KeyIn;
