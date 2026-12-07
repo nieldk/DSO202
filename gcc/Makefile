@@ -6,11 +6,12 @@ $(error set SRC to the DS202_APP_1.28 directory)
 endif
 endif
 POPUP ?= 1
+RUNS ?= 1                 # show the first run lengths next to the baud
 GEN := build/gen
 CC  := arm-none-eabi-gcc
 ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sra -ffunction-sections -fdata-sections -finput-charset=latin1 -w \
-  -DPOPUP=$(POPUP) -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim -I../decoders \
+  -DPOPUP=$(POPUP) $(if $(filter 1,$(RUNS)),-DRUNS_HEAD) -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim -I../decoders \
   -I$(SRC)/ALL/Inc -I$(SRC)/ALL/Src -I$(SRC)/Libraries/CMSIS/Device/Include \
   -I$(SRC)/Libraries/CMSIS/Device \
   -I$(SRC)/Libraries/STM32F30x_StdPeriph_Driver/inc \

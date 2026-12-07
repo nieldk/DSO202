@@ -272,6 +272,9 @@ static void uart(u16 n, const preset_t *c)
         put_num(v);
         put(' ');
     }
+#ifdef RUNS_HEAD
+    runs(n, thr);                        /* first run lengths, to check the sync */
+#endif
     data();
     for (k = 0; k < cnt; k++) {
         put_txt(pos + 1, it[k].data);
