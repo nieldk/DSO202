@@ -21,8 +21,8 @@
 /* popup: OpenPop(x, y, height, width), rows count from the bottom */
 #define PX 30
 #define PY 6
-#define PH 55
-#define PW 240
+#define PH 56                 /* multiple of 8: word aligned popup columns */
+#define PW 236
 #define ROW_TXT 2
 #define ROW_HEX 14
 #define ROW_HEAD 26
@@ -320,6 +320,9 @@ static void fft(void)
     }
 }
 
+#ifndef POPUP
+#define POPUP 1               /* 0: always draw direct on the screen */
+#endif
 #define BLOCKING (LIST_POP | DAILOG_POP | PWR_POP | FILE_POP | MENU_POP)
 
 static void row(u8 y, const u8 *s)
@@ -372,13 +375,19 @@ static void render(u16 n)
     row(ROW_HEX, hex);
     row(ROW_TXT, txt);
     if (kind == K_I2C || kind == K_SPI) {
-        strip(Smpl, n, (PmaxA + PminA) / 2, 52, 48, 2);          /* A: cyan */
-        strip(Smpl + 8192, n, (PmaxB + PminB) / 2, 44, 40, 4);   /* B: yellow */
+        strip(Smpl, n, (PmaxA + PminA) / 2, 53, 48, 2);          /* A: cyan */
+        strip(Smpl + 8192, n, (PmaxB + PminB) / 2, 45, 40, 4);   /* B: yellow */
     } else {
-        strip(Smpl, n, (PmaxA + PminA) / 2, 51, 41, 2);
+        strip(Smpl, n, (PmaxA + PminA) / 2, 52, 42, 2);
     }
     ParamTab[POPF] = SHOW;
     shown = 1;
+}
+
+/* direct drawing when the popup layer is taken or disabled */
+static u8 direct(void)
+{
+    return !POPUP || (PopType & DEMO_POP);
 }
 
 static u32 age = HOLD_MS;     /* ms since the last decode */
@@ -410,7 +419,7 @@ static void poll(void)
         i2c(n);
     else
         spi(n, c);
-    if (PopType & DEMO_POP)
+    if (direct())
         return;                          /* demo window owns the popup layer */
     if (PopType & BLOCKING)
         shown = 0;
@@ -457,7 +466,7 @@ void __wrap_Keys_Detect(void)
         return;
     }
     poll();
-    if (PopType & DEMO_POP) {
+    if (direct()) {
         show();      /* no free popup layer: draw direct, every pass */
     } else if (PopType & BLOCKING) {
         shown = 0;

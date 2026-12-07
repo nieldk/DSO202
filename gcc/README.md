@@ -51,3 +51,5 @@ that hangs. Use with `READOUT=0`.
 `-fno-inline -fno-ipa-cp -fno-ipa-sra -fno-ipa-ra`. Without them GCC keeps
 `ClrScrn`'s loop counter in R3 across the `SetPixel` call, the loop never
 ends, and the screen stays on the boot logo.
+
+`POPUP=0` builds the readout without the popup (direct text on the screen, may flicker). Use it to tell a popup problem from a decoder problem.
