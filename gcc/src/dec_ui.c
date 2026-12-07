@@ -196,6 +196,28 @@ static void diag(u16 spb, u16 n)
     put(' '); put('r'); put_num(++runs);
 }
 
+/* Lengths of the first runs after the first edge, for a failed UART decode */
+static void runs(u16 n, u16 thr)
+{
+    u16 i, run = 0;
+    u8 cnt = 0, lvl = Smpl[0] > thr, first = 1;
+
+    for (i = 1; i < n && cnt < 12; i++) {
+        if ((Smpl[i] > thr) == lvl) {
+            run++;
+            continue;
+        }
+        if (!first) {
+            put_num(run + 1);
+            put(' ');
+            cnt++;
+        }
+        first = 0;
+        lvl = !lvl;
+        run = 0;
+    }
+}
+
 static void uart(u16 n, const preset_t *c)
 {
     u16 thr = (PmaxA + PminA) / 2, i, above = 0, spb, cnt, k;
@@ -224,10 +246,24 @@ static void uart(u16 n, const preset_t *c)
         cnt = dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it,
                       NITEM);
     found = cnt > 0;
+    if (!found && PvppA >= 200)
+        fmt = 1;                         /* a real signal that fails: show why */
     if (!found && !fmt)
         return;
     view(n, cnt);
     label();
+    if (!found) {
+        put('-');
+        diag(spb, n);
+        data();
+        put('t'); put_num(thr);
+        put(' '); put('a'); put_num(above);
+        put(' '); put('i'); put_num(inv);
+        dst = txt;
+        pos = 0;
+        runs(n, thr);
+        return;
+    }
     if ((v = baud_of(spb))) {
         put_num(v);
         put(' ');

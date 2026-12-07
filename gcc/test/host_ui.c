@@ -1,3 +1,4 @@
+#include "decode.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -156,6 +157,12 @@ int main(void)
     uart_wave(8, 0, 12); mode_force(1); Status = 0;
     for (int i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0); }
     if (Status != 2) { printf("FAIL stop on data\n"); fails++; }
+    /* strong signal, no frames: the reason stays up, with the first run lengths */
+    for (int i = 0; i < N; i++) Smpl[i] = (i % 9) < 5 ? 3000 : 1000;    /* every stop bit fails */
+    stats(); mode_force(1); wait_hold(); Status = 0;
+    SysCnt = (SysCnt + 100) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0);
+    KeyIn = 0; __wrap_Keys_Detect();
+    if (strncmp(LH, "UART 8N1 - s", 12)) { printf("FAIL strong failure |%s|\n", LH); fails++; }
     /* menu code restarting the capture must not decode or draw */
     Status = 0; stats(); uart_wave(8, 0, 12); mode_force(1);
     SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start();
