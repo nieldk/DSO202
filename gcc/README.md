@@ -43,3 +43,11 @@ startup does, in case the BIOS uses FPU instructions.
 call and `>` after it, each held for 0.6 s. It also marks the first two passes
 of `Process` and `__DrawWindow` in the main loop. The last line shown is the step
 that hangs. Use with `READOUT=0`.
+
+## Inline asm in the stock sources
+
+`SetPixel` and `WaveLtdOut` are written as raw asm that uses R0 to R3 and
+`BX LR` without telling the compiler. The build therefore uses
+`-fno-inline -fno-ipa-cp -fno-ipa-sra -fno-ipa-ra`. Without them GCC keeps
+`ClrScrn`'s loop counter in R3 across the `SetPixel` call, the loop never
+ends, and the screen stays on the boot logo.
