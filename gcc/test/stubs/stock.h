@@ -17,7 +17,7 @@ typedef uint8_t u8; typedef uint16_t u16; typedef int16_t s16; typedef int32_t s
 #define P_HID 1
 #define DAR 15
 #define WHT 0xFFFF
-enum { POPF = 3 };
+enum { POPF = 3, PXx1, PWx1, PYx2, PHx2 };
 extern u16 *ParamTab;
 void PopColor(u16 b, u16 f);
 void OpenPop(u8 x, u8 y, u8 h, u8 w, u8 mode);

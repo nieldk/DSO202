@@ -469,6 +469,17 @@ void dec_proc(u8 on)
     in_proc = on;
 }
 
+/* __DrawWindow reads PWx1 * PHx2 / 4 bytes of the popup buffer and loops
+   forever if PHx2 is not a multiple of 8. Hide a popup that would overrun. */
+void guard_pop(void)
+{
+    u32 h = ParamTab[PHx2];
+
+    if (!(ParamTab[POPF] & P_HID) &&
+        (!h || (h & 7) || (u32)ParamTab[PWx1] * h / 4 > 8192 - 1400))
+        ParamTab[POPF] = P_HID;
+}
+
 #ifndef TRACE_BUILD
 extern void __real_Process(void);
 void __wrap_Process(void)
@@ -476,6 +487,7 @@ void __wrap_Process(void)
     in_proc = 1;
     __real_Process();
     in_proc = 0;
+    guard_pop();
 }
 #endif
 
@@ -544,6 +556,8 @@ void fault_c(const u32 *f, u32 kind)
 {
     static const char tag[] = "HF MM BF UF ";
     u8 a[32] = "xx pc ........ lr ........", b[32] = "cfsr ........ bfar ........";
+    u8 c[40] = "p";
+    u8 j = 1;
     u8 i;
 
     for (i = 0; i < 2; i++)
@@ -554,7 +568,16 @@ void fault_c(const u32 *f, u32 kind)
     hex32(b + 5, *(volatile u32 *)0xE000ED28);
     hex32(b + 19, *(volatile u32 *)0xE000ED38);
     b[27] = 0;
+    /* popup state: flag, x, width, y*2, height*2, then PopType */
+    for (i = 0; i < 5; i++) {
+        hex32(c + j, (u32)ParamTab[POPF + i] << 16);
+        j += 4;
+        c[j++] = ' ';
+    }
+    hex32(c + j, (u32)PopType << 24);
+    c[j + 2] = 0;
     SetColor(BLK, YEL);
+    DispStr6x8(4, 210, PRN, c);
     DispStr6x8(4, 230, PRN, a);
     DispStr6x8(4, 220, PRN, b);
     for (;;)

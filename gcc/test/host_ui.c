@@ -27,7 +27,7 @@ void DispStr6x8(u16 x, u16 y, u8 m, u8 *s)
     strcpy(y == 215 ? LH : y == 205 ? L205 : L195, (char *)s);
 }
 /* popup stand-ins */
-u16 pt[8]; u16 *ParamTab = pt;
+u16 pt[16]; u16 *ParamTab = pt;
 static char PR[64][64]; static int opens, pix;
 void PopColor(u16 b, u16 f) { (void)b; (void)f; }
 void OpenPop(u8 x, u8 y, u8 h, u8 w, u8 m)
@@ -45,6 +45,7 @@ void PopPixel(u8 c) { (void)c; pix++; }
 void __wrap_Keys_Detect(void);
 void __wrap_ADC_Start(void);
 void dec_proc(unsigned char on);
+void guard_pop(void);
 
 static void stats(void)
 {
@@ -192,6 +193,10 @@ int main(void)
     PopMenu1_Value[TIM_Base] = 5;
     uart_wave(8, 0, 12); mode_force(1);
     wait_hold();
+    /* a popup whose size would overrun the buffer is hidden before the draw */
+    { u16 sv = pt[PHx2]; pt[PHx2] = 114; pt[POPF] = SHOW; guard_pop();
+      if (pt[POPF] != P_HID) { printf("FAIL guard\n"); fails++; }
+      pt[PHx2] = sv; pt[POPF] = SHOW; }
     if (!opens || pt[POPF] != SHOW || strncmp(PR[26], "UART 8N1 41667", 14) ||
         strncmp(PR[14], "48 69 21", 8) || strncmp(PR[2], " H", 2) || pix < 200) {
         printf("FAIL popup: head |%.20s| hex |%.12s| txt |%.6s| pix %d\n", PR[26], PR[14], PR[2], pix);
