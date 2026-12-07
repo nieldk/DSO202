@@ -6,7 +6,8 @@ $(error set SRC to the DS202_APP_1.28 directory)
 endif
 endif
 POPUP ?= 1
-RUNS ?= 1                 # show the first run lengths next to the baud
+# RUNS=1 shows the first run lengths next to the baud
+RUNS ?= 1
 GEN := build/gen
 CC  := arm-none-eabi-gcc
 ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
@@ -20,6 +21,12 @@ READOUT ?= 1
 ifeq ($(READOUT),1)
 RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c)
 WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process
+# QUIET=0 keeps the key click beep
+QUIET ?= 1
+ifeq ($(QUIET),1)
+CFLAGS += -DQUIET_KEYS
+WRAP += -Wl,--wrap=Beep
+endif
 FAULT ?= 1
 ifeq ($(FAULT),1)
 CFLAGS += -DFAULT_SHOW

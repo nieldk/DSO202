@@ -66,3 +66,6 @@ then stops. Look the PC up with `arm-none-eabi-addr2line -e build/ds202app.elf`.
 BIOS stubs are plain `b.w` branches. The earlier `ldr ip` + `bx ip` stubs
 clobbered R12, which Display.S uses as the popup right edge, so any popup was
 drawn to the end of the window and read past the popup buffer (HardFault).
+
+Key click beeps (50 ms) are dropped by default. `make QUIET=0` keeps them.
+The stock Option page also has a Volume setting.

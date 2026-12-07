@@ -637,3 +637,13 @@ FAULT_ENTRY(MemManage_Handler, 1)
 FAULT_ENTRY(BusFault_Handler, 2)
 FAULT_ENTRY(UsageFault_Handler, 3)
 #endif
+
+#ifdef QUIET_KEYS
+/* 50 ms is the key click. Boot, power-off and volume beeps stay. */
+extern void __real_Beep(u16 mS);
+void __wrap_Beep(u16 mS)
+{
+    if (mS != 50)
+        __real_Beep(mS);
+}
+#endif
