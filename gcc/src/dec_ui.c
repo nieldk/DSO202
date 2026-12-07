@@ -267,7 +267,6 @@ static void poll(void)
         i2c(n);
     else
         spi(n, c);
-    show();
 }
 
 void __wrap_Keys_Detect(void)
@@ -277,9 +276,12 @@ void __wrap_Keys_Detect(void)
     __real_Keys_Detect();
     if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP)) {
         mode = (mode + 1) % (NPRE + 1);
+        clear();
         Beep(50);
     }
     prev = KeyIn;
-    if (mode)
+    if (mode) {
         poll();
+        show();      /* redraw every pass, after __DrawWindow */
+    }
 }
