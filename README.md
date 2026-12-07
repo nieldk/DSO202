@@ -87,3 +87,5 @@ All three print `ok` or `all ok`.
 - Wildcat DS203 firmware: MotoMaxis/DS203-DSOQuad, WildcatV6.5
 
 Once a UART, I2C or SPI decode produces data, acquisition stops so the result stays on screen. Press RUN to capture again.
+
+The readout is a dark popup at the bottom of the waveform window, drawn through the stock popup layer (`OpenPop`, `Pop_STR6x8`), so the window repaint does not erase it. It shows the header (preset, baud or status), the decoded bytes in hex, their ASCII, and a strip of the captured signal zoomed to the decoded frames (I2C and SPI show A above B). The popup is not drawn while a stock dialog or the demo window is open; with the demo window the text is drawn directly on the screen instead.

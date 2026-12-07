@@ -15,8 +15,18 @@
 #define NITEM 16
 #define COLS 48
 #define LINE_X 4
+#define HEAD_Y 215            /* direct-draw fallback rows */
 #define HEX_Y 205
 #define TXT_Y 195
+/* popup: OpenPop(x, y, height, width), rows count from the bottom */
+#define PX 30
+#define PY 6
+#define PH 55
+#define PW 240
+#define ROW_TXT 2
+#define ROW_HEX 14
+#define ROW_HEAD 26
+#define SHOWN 38              /* characters that fit in the popup */
 
 extern void __real_Keys_Detect(void);
 extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
@@ -51,13 +61,16 @@ static const preset_t pre[] = {
 static u8 found;              /* last decode produced data */
 static u8 mode;               /* 0 = off, n = pre[n - 1] */
 static dec_item_t it[NITEM];
-static u8 hex[COLS + 1], txt[COLS + 1];
+static u8 head[COLS + 1], hex[COLS + 1], txt[COLS + 1];
+static u8 *dst = head;       /* put() target: head first, then data */
 static u8 pos;
+static u8 shown;             /* popup is up to date and visible */
+static u16 v0, v1;           /* sample range drawn in the popup strips */
 
 static void put(u8 c)
 {
     if (pos < COLS)
-        hex[pos++] = c;
+        dst[pos++] = c;
 }
 
 static void put_hex(u8 v)
@@ -79,9 +92,37 @@ static void clear(void)
     u8 i;
 
     for (i = 0; i < COLS; i++)
-        hex[i] = txt[i] = ' ';
-    hex[COLS] = txt[COLS] = 0;
+        head[i] = hex[i] = txt[i] = ' ';
+    head[COLS] = hex[COLS] = txt[COLS] = 0;
+    dst = head;
     pos = 0;
+}
+
+/* header text is done, following put() calls fill the data row */
+static void data(void)
+{
+    dst = hex;
+    pos = 0;
+}
+
+/* sample range that frames the decoded items */
+static void view(u16 n, u16 cnt)
+{
+    u32 a, b, w;
+
+    v0 = 0;
+    v1 = n;
+    if (!cnt)
+        return;
+    a = it[0].pos;
+    b = it[cnt - 1].pos;
+    w = cnt > 1 ? (b - a) / (cnt - 1) : 40;
+    v0 = a > w / 4 ? a - w / 4 : 0;
+    v1 = b + w + w / 4;
+    if (v1 > n)
+        v1 = n;
+    if (v1 < v0 + 64)
+        v1 = v0 + 64 < n ? v0 + 64 : n;
 }
 
 static void label(void)
@@ -133,6 +174,7 @@ static u32 baud_of(u16 spb16)
 static void show(void)
 {
     SetColor(BLK, YEL);
+    DispStr6x8(LINE_X, HEAD_Y, PRN, head);
     DispStr6x8(LINE_X, HEX_Y, PRN, hex);
     DispStr6x8(LINE_X, TXT_Y, PRN, txt);
 }
@@ -169,9 +211,11 @@ static void uart(u16 n, const preset_t *c)
         put_num(v);
         put(' ');
     }
+    data();
     cnt = dec_uart(Smpl, n, thr, above < n / 2, spb, c->nbits, c->parity,
                   it, NITEM);
     found = cnt > 0;
+    view(n, cnt);
     for (k = 0; k < cnt; k++) {
         put_txt(pos + 1, it[k].data);
         put_hex(it[k].data);
@@ -191,7 +235,9 @@ static void i2c(u16 n)
     cnt = dec_i2c(Smpl, Smpl + 8192, n, (PmaxA + PminA) / 2,
                   (PmaxB + PminB) / 2, it, NITEM);
     found = cnt > 0;
+    view(n, cnt);
     label();
+    data();
     for (k = 0; k < cnt; k++) {
         u8 f = it[k].flags;
 
@@ -224,6 +270,8 @@ static void spi(u16 n, const preset_t *c)
                   (PmaxB + PminB) / 2, c->cpol, c->cpha, c->msb,
                   c->nbits, 0, it, NITEM);
     found = cnt > 0;
+    view(n, cnt);
+    data();
     for (k = 0; k < cnt; k++) {
         if (c->nbits > 8)
             put_hex(it[k].data >> 8);
@@ -265,10 +313,72 @@ static void fft(void)
     }
     fft_spectrum(Smpl, (int16_t *)&Smpl[4096], (int16_t *)&Smpl[5120]);
     n = fft_peaks((int16_t *)&Smpl[4096], fs, f, 3);
+    data();
     for (k = 0; k < n; k++) {
         put_freq(f[k]);
         put(' ');
     }
+}
+
+#define BLOCKING (LIST_POP | DAILOG_POP | PWR_POP | FILE_POP | MENU_POP)
+
+static void row(u8 y, const u8 *s)
+{
+    u8 b[SHOWN + 1], i;
+
+    for (i = 0; i < SHOWN; i++)
+        b[i] = s[i];
+    b[SHOWN] = 0;
+    Pop_STR6x8(6, y, PRN, b);
+}
+
+/* One logic strip: high level on row rhi, low on rlo, vertical edge between */
+static void strip(const u16 *smp, u16 n, s32 thr, u8 rhi, u8 rlo, u8 col)
+{
+    u16 c, i, a, b;
+    u8 hi, lo, r;
+
+    for (c = 0; c < PW - 2; c++) {
+        a = v0 + (u32)(v1 - v0) * c / (PW - 2);
+        b = v0 + (u32)(v1 - v0) * (c + 1) / (PW - 2);
+        if (a >= n)
+            a = n - 1;
+        if (b <= a)
+            b = a + 1;
+        if (b > n)
+            b = n;
+        hi = lo = 0;
+        for (i = a; i < b; i++) {
+            if (smp[i] > thr)
+                hi = 1;
+            else
+                lo = 1;
+        }
+        Pop_STR6x8(1 + c, lo ? rlo : rhi, PRN, (u8 *)"");
+        for (r = lo ? rlo : rhi; r <= (hi ? rhi : rlo); r++)
+            PopPixel(col);
+    }
+}
+
+/* Dark popup with the capture strips and the decoded text, composed by
+   __DrawWindow like the stock dialogs, so the window repaint cannot erase it. */
+static void render(u16 n)
+{
+    u8 kind = pre[mode - 1].kind;
+
+    PopColor(DAR, WHT);
+    OpenPop(PX, PY, PH, PW, COVER);
+    row(ROW_HEAD, head);
+    row(ROW_HEX, hex);
+    row(ROW_TXT, txt);
+    if (kind == K_I2C || kind == K_SPI) {
+        strip(Smpl, n, (PmaxA + PminA) / 2, 52, 48, 2);          /* A: cyan */
+        strip(Smpl + 8192, n, (PmaxB + PminB) / 2, 44, 40, 4);   /* B: yellow */
+    } else {
+        strip(Smpl, n, (PmaxA + PminA) / 2, 51, 41, 2);
+    }
+    ParamTab[POPF] = SHOW;
+    shown = 1;
 }
 
 static u32 age = HOLD_MS;     /* ms since the last decode */
@@ -289,6 +399,8 @@ static void poll(void)
     age = 0;
     found = 0;
     clear();
+    v0 = 0;
+    v1 = n;
     c = &pre[mode - 1];
     if (c->kind == K_UART)
         uart(n, c);
@@ -298,6 +410,12 @@ static void poll(void)
         i2c(n);
     else
         spi(n, c);
+    if (PopType & DEMO_POP)
+        return;                          /* demo window owns the popup layer */
+    if (PopType & BLOCKING)
+        shown = 0;
+    else
+        render(n);
 }
 
 /* Process restarts the capture right after it completes, so decode here,
@@ -325,12 +443,25 @@ void __wrap_Keys_Detect(void)
     if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP)) {
         mode = (mode + 1) % (NPRE + 1);
         clear();
+        if (mode)
+            label();
+        shown = 0;
         age = HOLD_MS;
         Beep(50);
     }
     prev = KeyIn;
-    if (mode) {
-        poll();
-        show();      /* redraw every pass, after __DrawWindow */
+    if (!mode) {
+        if (shown && !(PopType & (BLOCKING | DEMO_POP)))
+            ParamTab[POPF] = P_HID;
+        shown = 0;
+        return;
+    }
+    poll();
+    if (PopType & DEMO_POP) {
+        show();      /* no free popup layer: draw direct, every pass */
+    } else if (PopType & BLOCKING) {
+        shown = 0;
+    } else if (!shown) {
+        render(DEPTH[PopMenu1_Value[WIN_Depth]]);
     }
 }

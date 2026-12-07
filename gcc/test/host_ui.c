@@ -18,8 +18,29 @@ u8 Status;
 void Update_Status(void) {}
 void __real_ADC_Start(void) {}
 void __real_Keys_Detect(void) {}
-static char L205[64], L195[64];
-void DispStr6x8(u16 x, u16 y, u8 m, u8 *s) { (void)m; (void)x; strcpy(y == 205 ? L205 : L195, (char *)s); }
+static char LH[64], L205[64], L195[64];
+static char CMP[128];
+void DispStr6x8(u16 x, u16 y, u8 m, u8 *s)
+{
+    (void)m; (void)x;
+    strcpy(y == 215 ? LH : y == 205 ? L205 : L195, (char *)s);
+}
+/* popup stand-ins */
+u16 pt[8]; u16 *ParamTab = pt;
+static char PR[64][64]; static int opens, pix;
+void PopColor(u16 b, u16 f) { (void)b; (void)f; }
+void OpenPop(u8 x, u8 y, u8 h, u8 w, u8 m)
+{
+    (void)x; (void)y; (void)h; (void)w; (void)m;
+    opens++; pix = 0;
+    for (int i = 0; i < 64; i++) PR[i][0] = 0;
+}
+void Pop_STR6x8(u16 x, u16 y, u8 m, u8 *s)
+{
+    (void)x; (void)m;
+    if (*s && y < 64) strcpy(PR[y], (char *)s);
+}
+void PopPixel(u8 c) { (void)c; pix++; }
 void __wrap_Keys_Detect(void);
 void __wrap_ADC_Start(void);
 
@@ -38,13 +59,23 @@ static void mode_force(int n)
     wait_hold();
 }
 static int fails;
+static void trim(char *d, const char *s)
+{
+    size_t n = strlen(s);
+    while (n && s[n - 1] == ' ') n--;
+    memcpy(d, s, n);
+    d[n] = 0;
+}
 static void expect(const char *what, const char *want)
 {
-    if (strncmp(L205, want, strlen(want))) {
-        printf("FAIL %s: want |%s| got |%s|\n", what, want, L205);
+    char h[64];
+    trim(h, LH);
+    snprintf(CMP, sizeof CMP, "%s %s", h, L205);
+    if (strncmp(CMP, want, strlen(want))) {
+        printf("FAIL %s: want |%s| got |%s|\n", what, want, CMP);
         fails++;
     } else
-        printf("ok   %-10s |%.30s|\n", what, L205);
+        printf("ok   %-10s |%.30s|\n", what, CMP);
 }
 
 static void uart_wave(int nbits, int parity, int spb)
@@ -103,6 +134,7 @@ static void spi_wave(int cpol, int cpha, int nbits)
 int main(void)
 {
     stats();
+    PopType = DEMO_POP;           /* direct-draw path, checked by expect() */
     PopMenu1_Value[TIM_Base] = 5;
     uart_wave(8, 0, 12); press(); expect("UART 8N1", "UART 8N1 41667 48 69 21");
     uart_wave(8, 2, 12); press(); expect("UART 8E1", "UART 8E1 41667 48 69 21");
@@ -134,6 +166,21 @@ int main(void)
     for (int i = 0; i < N; i++) Smpl[i] = Smpl[8192 + i] = 2000;
     PvppA = PvppB = 10; mode_force(1); expect("no signal", "UART 8N1 -");
     mode_force(0);
+    /* popup path */
+    stats();
+    PopType = 0;
+    PopMenu1_Value[TIM_Base] = 5;
+    uart_wave(8, 0, 12); mode_force(1);
+    wait_hold();
+    if (!opens || pt[POPF] != SHOW || strncmp(PR[26], "UART 8N1 41667", 14) ||
+        strncmp(PR[14], "48 69 21", 8) || strncmp(PR[2], " H", 2) || pix < 200) {
+        printf("FAIL popup: head |%.20s| hex |%.12s| txt |%.6s| pix %d\n", PR[26], PR[14], PR[2], pix);
+        fails++;
+    } else
+        printf("ok   popup      |%.14s|%.8s|%.4s| pix %d\n", PR[26], PR[14], PR[2], pix);
+    mode_force(0);
+    PopType = LIST_POP; opens = 0; mode_force(1); wait_hold();
+    if (opens) { printf("FAIL popup drawn under a stock dialog\n"); fails++; }
     printf(fails ? "FAILED %d\n" : "all ok\n", fails);
     return fails != 0;
 }
