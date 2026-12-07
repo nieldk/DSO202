@@ -38,3 +38,7 @@ Asserts every preset against synthetic captures, a parity-error case and the no-
 `Keys_Detect` wrap. If that image boots and the default one does not, the fault
 is in the readout code. `Reset_Handler` enables the FPU (CPACR) like the stock
 startup does, in case the BIOS uses FPU instructions.
+
+`TRACE=1` adds a progress line at the bottom left of the screen: `<` before
+and `>` after each `main()` step from `Read_CalFlag` to `Battery_Show`. The last
+marker shown is the step that hangs. Use with `READOUT=0`.
