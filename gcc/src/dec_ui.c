@@ -269,6 +269,16 @@ static void poll(void)
         spi(n, c);
 }
 
+/* Process restarts the capture right after it completes, so decode here,
+   while the finished buffer is still intact. */
+extern void __real_ADC_Start(void);
+void __wrap_ADC_Start(void)
+{
+    if (mode)
+        poll();
+    __real_ADC_Start();
+}
+
 void __wrap_Keys_Detect(void)
 {
     static u16 prev;

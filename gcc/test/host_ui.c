@@ -13,6 +13,7 @@ static struct dma d; struct dma *DMA_CH_A = &d;
 uint16_t Smpl[2 * 8192];
 void SetColor(u16 b, u16 f) { (void)b; (void)f; }
 void Beep(u16 ms) { (void)ms; }
+void __real_ADC_Start(void) {}
 void __real_Keys_Detect(void) {}
 static char L205[64], L195[64];
 void DispStr6x8(u16 x, u16 y, u8 m, u8 *s) { (void)m; (void)x; strcpy(y == 205 ? L205 : L195, (char *)s); }
