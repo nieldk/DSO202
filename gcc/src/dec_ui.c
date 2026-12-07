@@ -134,6 +134,20 @@ static void show(void)
     DispStr6x8(LINE_X, TXT_Y, PRN, txt);
 }
 
+/* Why a UART decode gave nothing: bit time in 1/16 samples, Vpp in ADC
+   counts, sample rate in kHz, depth, decode count */
+static void diag(u16 spb, u16 n)
+{
+    static u16 runs;
+
+    put(' ');
+    put('s'); put_num(spb);
+    put(' '); put('v'); put_num(PvppA);
+    put(' '); put('f'); put_num(fs_of() / 1000);
+    put(' '); put('n'); put_num(n);
+    put(' '); put('r'); put_num(++runs);
+}
+
 static void uart(u16 n, const preset_t *c)
 {
     u16 thr = (PmaxA + PminA) / 2, i, above = 0, spb, cnt, k;
@@ -145,6 +159,7 @@ static void uart(u16 n, const preset_t *c)
     label();
     if (spb < 3 * 16 || PvppA < 200) {
         put('-');
+        diag(spb, n);
         return;
     }
     if ((v = baud_of(spb))) {
