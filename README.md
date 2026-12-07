@@ -24,7 +24,8 @@ Needs arm-none-eabi-gcc, binutils, make and python3.
     make SRC=/path/to/MiniDSO/DS202/DS202_APP_1.28
 
 Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
-After changing `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated.
+After a `git pull` or any change to `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated.
+Expected size with arm-none-eabi-gcc 13 to 15: about 90 KB of text and 40.3 KB of bss (the 0x600 stack included). A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
 
 ## Flash
@@ -66,10 +67,10 @@ All three print `ok` or `all ok`.
 ## Known limits
 
 - Unverified on hardware: screen position of the readout, PWR key handling, capture timing.
-- RAM is tight: about 120 bytes remain above the reserved 0x600 stack.
+- RAM is tight: about 116 bytes remain above the reserved 0x600 stack.
 - SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
 - No UART break or glitch handling, no SPI chip select.
-- The FFT cost per pass is not measured. I estimate a few milliseconds, which is small next to the screen update.
+- The FFT time per pass is not measured. It runs on every main-loop pass while the preset is active.
 
 ## Reference trees
 
