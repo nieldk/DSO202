@@ -85,6 +85,10 @@ def gen_startup(text):
         if m:
             dcd.append(m.group(1))
     names = []
+    alias = {}
+    if os.environ.get("FAULT") == "1":     # fault reporter in dec_ui.c
+        alias = {n: "dso_" + n for n in ("HardFault_Handler", "MemManage_Handler",
+                                          "BusFault_Handler", "UsageFault_Handler")}
     o = [".syntax unified", ".cpu cortex-m4", ".fpu fpv4-sp-d16", ".thumb", "",
          '.section .isr_vector,"a",%progbits', ".global __vector_table",
          "__vector_table:"]
@@ -92,7 +96,7 @@ def gen_startup(text):
         if d == "sfe(CSTACK)":
             o.append("    .word _estack")
         else:
-            o.append("    .word " + d)
+            o.append("    .word " + alias.get(d, d))
             if d not in ("0", "Reset_Handler") and d not in names:
                 names.append(d)
     o += ["", '.section .text.startup,"ax",%progbits', ".thumb_func",

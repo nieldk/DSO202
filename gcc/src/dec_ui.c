@@ -529,3 +529,44 @@ void __wrap_Keys_Detect(void)
         render(DEPTH[PopMenu1_Value[WIN_Depth]]);
     }
 }
+
+#ifdef FAULT_SHOW
+/* Vectors point here (scripts/prepare.py). Show the stacked PC and LR plus CFSR and BFAR, then stop */
+static void hex32(u8 *d, u32 v)
+{
+    u8 i;
+
+    for (i = 0; i < 8; i++)
+        d[i] = "0123456789ABCDEF"[(v >> (28 - 4 * i)) & 15];
+}
+
+void fault_c(const u32 *f, u32 kind)
+{
+    static const char tag[] = "HF MM BF UF ";
+    u8 a[32] = "xx pc ........ lr ........", b[32] = "cfsr ........ bfar ........";
+    u8 i;
+
+    for (i = 0; i < 2; i++)
+        a[i] = tag[kind * 3 + i];
+    hex32(a + 6, f[6]);
+    hex32(a + 18, f[5]);
+    a[26] = 0;
+    hex32(b + 5, *(volatile u32 *)0xE000ED28);
+    hex32(b + 19, *(volatile u32 *)0xE000ED38);
+    b[27] = 0;
+    SetColor(BLK, YEL);
+    DispStr6x8(4, 230, PRN, a);
+    DispStr6x8(4, 220, PRN, b);
+    for (;;)
+        ;
+}
+
+#define FAULT_ENTRY(name, k) \
+    __attribute__((naked)) void dso_##name(void) \
+    { __asm volatile("tst lr, #4\n ite eq\n mrseq r0, msp\n mrsne r0, psp\n" \
+                     "movs r1, #" #k "\n b fault_c"); }
+FAULT_ENTRY(HardFault_Handler, 0)
+FAULT_ENTRY(MemManage_Handler, 1)
+FAULT_ENTRY(BusFault_Handler, 2)
+FAULT_ENTRY(UsageFault_Handler, 3)
+#endif

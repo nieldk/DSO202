@@ -57,3 +57,7 @@ ends, and the screen stays on the boot logo.
 Decoding runs only when `Process` restarts the capture. Menu and key code
 also call `ADC_Start`; drawing the popup there corrupted the stock menu
 state and froze the app when leaving the menu.
+
+FAULT=1 (default) points the four fault vectors at a reporter in dec_ui.c.
+On a fault the screen shows the fault kind, stacked PC and LR, CFSR and BFAR,
+then stops. Look the PC up with `arm-none-eabi-addr2line -e build/ds202app.elf`.

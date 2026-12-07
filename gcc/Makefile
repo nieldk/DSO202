@@ -19,6 +19,10 @@ READOUT ?= 1
 ifeq ($(READOUT),1)
 RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c)
 WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process
+FAULT ?= 1
+ifeq ($(FAULT),1)
+CFLAGS += -DFAULT_SHOW
+endif
 endif
 TRACE ?= 0
 ifeq ($(TRACE),1)
@@ -39,7 +43,7 @@ all: build/ds202app.elf build/ds202app.hex
 
 $(GEN)/.stamp:
 	mkdir -p $(GEN)
-	python3 -I scripts/prepare.py $(SRC) $(GEN)
+	FAULT=$(FAULT) python3 -I scripts/prepare.py $(SRC) $(GEN)
 	touch $@
 $(GEN)/%.o: $(GEN)/%.S $(GEN)/.stamp
 	$(CC) $(ARCH) -c $< -o $@
