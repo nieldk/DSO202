@@ -61,3 +61,7 @@ state and froze the app when leaving the menu.
 FAULT=1 (default) points the four fault vectors at a reporter in dec_ui.c.
 On a fault the screen shows the fault kind, stacked PC and LR, CFSR and BFAR,
 then stops. Look the PC up with `arm-none-eabi-addr2line -e build/ds202app.elf`.
+
+BIOS stubs are plain `b.w` branches. The earlier `ldr ip` + `bx ip` stubs
+clobbered R12, which Display.S uses as the popup right edge, so any popup was
+drawn to the end of the window and read past the popup buffer (HardFault).
