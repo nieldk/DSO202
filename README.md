@@ -1,14 +1,15 @@
 # DSO202
 
-Wildcat-style features for the Miniware DS202 (STM32F303VC), built on the stock DS202 APP 1.28.
+Wildcat-style features for the Miniware DS202 (STM32F303VC), built from the stock DS202 APP source, 1.28 or 1.37, with a GCC toolchain.
 
-Status: the GCC build links and the decoders pass host tests. Nothing has been run on a DS202 yet.
+Status: the UART readout has been used on a DS202 (9600 baud and higher decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build has only been run in the emulator.
 
 ## What is here
 
 | Path | Content |
 |---|---|
-| `gcc/` | GCC build of the stock APP 1.28, plus the protocol readout (`gcc/src/dec_ui.c`) |
+| `gcc/` | GCC build of the stock APP (1.28 or 1.37), plus the protocol readout (`gcc/src/dec_ui.c`) |
+| `tools/ds202flash.py` | Flash script for the DFU disk |
 | `decoders/` | Hardware-free UART, I2C and SPI decoders with host tests |
 | `docs/wildcat-port-map.md` | Wildcat feature to source map, flash and RAM measurements |
 
@@ -18,15 +19,31 @@ No third-party source is stored here. Neither reference repo showed a license fi
 
 Needs arm-none-eabi-gcc, binutils, make and python3.
 
-    git clone https://github.com/xjtuecho/MiniDSO.git
     git clone https://github.com/nieldk/DSO202.git
     cd DSO202/gcc
-    make SRC=/path/to/MiniDSO/DS202/DS202_APP_1.28
+    make SRC=/path/to/stock/source
+
+`SRC` is a stock source tree, either of:
+
+- APP 1.28: `xjtuecho/MiniDSO`, directory `DS202/DS202_APP_1.28`
+- APP 1.37: the Miniware release, kept at `nieldk/DS202-APP-1.37` (use the repo root)
 
 Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
-After a `git pull` or any change to `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated.
-Expected size with arm-none-eabi-gcc 13 to 15: about 90 KB of text and 40.3 KB of bss (the 0x600 stack included). A link error about RAM overflow means the app no longer fits.
+After a `git pull`, a change to `scripts/prepare.py` or a change of `SRC`, run `make clean` first so `build/gen` is regenerated.
+Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: about 80 bytes are free with 1.28 and 8 with 1.37. A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
+
+Build options (`make VAR=value`):
+
+| Option | Default | Effect |
+|---|---|---|
+| `DEPTH_IDX` | 3 | Default capture depth: 0 = 1K, 1 = 2K, 2 = 4K, 3 = 8K |
+| `QUIET` | 1 | 1 removes the key click beep. 0 keeps it |
+| `RUNS` | 1 | 1 shows the first run lengths next to the UART baud |
+| `FAULT` | 1 | 1 shows a fault screen (PC, LR, CFSR, BFAR) instead of a continuous tone |
+| `POPUP` | 1 | 0 draws the readout directly on the screen |
+| `READOUT` | 1 | 0 builds the stock app without the decoders and FFT |
+| `TRACE` | 0 | 1 builds the BIOS call trace version |
 
 ## Flash
 
@@ -34,8 +51,10 @@ Source: DS202 User Manual V1.0, chapter 8 "Firmware upgrades". The loader is in 
 
 1. Long press the Power button for 4 seconds to enter DFU mode. The indicator light flickers.
 2. Connect the DS202 to the PC with a USB cable. A removable disk named `DFU V3_40_D` appears.
-3. Copy the `.hex` file to the root of that disk. Use `gcc/build/ds202app.hex`. The manual's example is named `DS202APP.hex`, so copy it under that name.
+3. Copy the `.hex` file to the root of that disk, or run the script below. Use `gcc/build/ds202app.hex`. The manual's example is named `DS202APP.hex`, so copy it under that name.
 4. When the extension changes from `hex` to `rdy`, restart the DS202. The upgrade is finished.
+
+A 1.37 build has not been tried on a DS202. Miniware's own 1.32 and later releases ask for the disk to be formatted after the upgrade (forum note, not checked here), so keep the stock package to restore.
 
 ### Script
 
@@ -67,11 +86,13 @@ Wiring and behaviour
 - I2C: channel A = SCL, channel B = SDA. Shows `S`, `P`, bytes, `R` or `W` after the address, `!` for NACK.
 - SPI: channel A = clock, channel B = data.
 - FFT: channel A, 512 points from the start of the capture, Hann window. Shows the three strongest peaks, for example `FFT 512 19.53k`, with interpolation between bins (error under 0.1 bin in the host test). It needs a capture depth of 4K or less (selecting the FFT mode switches Depth to 4K, leaving it switches back to 8K, unless the scope is stopped) and a timebase from 10 uS/div to 5 mS/div. The workspace is the unused upper half of channel A in `Smpl`, so it costs no extra RAM.
-- Each channel's threshold is the middle of its min and max. The signal needs at least 200 counts peak to peak.
+- Each channel's threshold is the middle of its min and max. The signal needs at least 48 counts peak to peak (idle noise measures 8 to 15).
+- The depth defaults to 8K. Entering the FFT mode sets 4K and leaving it sets 8K again. Other mode changes keep the depth, and nothing changes while the scope is stopped.
+- The readout shows at most 12 frames and 38 characters per row.
 - Hex shows at the top of the wave window (y=205) with ASCII below (y=195).
 - If the line shows a dash, there is no usable signal. UART needs at least 3 samples per bit, so slow the timebase down until bits are wider.
 
-First hardware test: UART 9600 8N1 on channel A, send a short string, press PWR once.
+First test: UART 9600 8N1 on channel A, send a short string, press PWR once. Use the UART settings table below for other rates.
 
 ## Test without hardware
 
@@ -80,22 +101,27 @@ First hardware test: UART 9600 8N1 on channel A, send a short string, press PWR 
 
     gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined fft.c test_fft.c -lm -o tf && ./tf
 
+    gcc -I. -o /tmp/tb test_baud.c decode.c -lm && /tmp/tb
+
     cd ../gcc/test
     gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c ../../decoders/fft.c -lm -o hu && ./hu
 
-All three print `ok` or `all ok`.
+All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulated frames at fractional baud rates.
 
 ## Known limits
 
-- Unverified on hardware: screen position of the readout, PWR key handling, capture timing.
-- RAM is tight: about 116 bytes remain above the reserved 0x600 stack.
+- Unverified on hardware: I2C, SPI and FFT readouts, and the whole 1.37 build.
+- An extra byte can show before the first decoded UART text (for example `F5` before `LA104UART`). Not fixed.
+- UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz).
+- RAM is tight: see the Build section.
 - SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
 - No UART break or glitch handling, no SPI chip select.
 - The FFT time per pass is not measured. It runs on every main-loop pass while the preset is active.
 
 ## Reference trees
 
-- DS202 stock app source: xjtuecho/MiniDSO, DS202/DS202_APP_1.28
+- DS202 stock app source 1.28: xjtuecho/MiniDSO, DS202/DS202_APP_1.28
+- DS202 stock app source 1.37: Miniware forum release, imported at nieldk/DS202-APP-1.37
 - Wildcat DS203 firmware: MotoMaxis/DS203-DSOQuad, WildcatV6.5
 
 Once a UART, I2C or SPI decode produces data, acquisition stops so the result stays on screen. Press RUN to capture again.
@@ -105,23 +131,23 @@ The readout is a dark popup at the bottom of the waveform window, drawn through 
 ## UART settings
 
 Channel A, trigger NORM (or SNGL) on the start bit edge, level between the
-idle and active levels, depth 4K. The signal must swing at least 48 ADC counts.
+idle and active levels, depth 8K (the default). The signal must swing at least 48 ADC counts.
 The decoder needs at least 3 samples per bit; 4 to 10 is safest. Sample rate is
 25 / (time per div) px, i.e. `fs = 25 / timebase`. Only 20 us/div and slower
 are real sample rates. Faster timebases are interleaved, so there is no decode.
 
-| Baud | Timebase | Sample rate | Samples per bit | Bytes per 4K capture |
+| Baud | Timebase | Sample rate | Samples per bit | Bytes per 8K capture |
 |---|---|---|---|---|
-| 1200 | 2 ms/div | 12.5 kHz | 10.4 | 39 |
-| 2400 | 1 ms/div | 25 kHz | 10.4 | 39 |
-| 4800 | 1 ms/div | 25 kHz | 5.2 | 78 |
-| 9600 | 0.5 ms/div | 50 kHz | 5.2 | 78 |
-| 14400 | 0.2 ms/div | 125 kHz | 8.7 | 47 |
-| 19200 | 0.2 ms/div | 125 kHz | 6.5 | 62 |
-| 38400 | 0.1 ms/div | 250 kHz | 6.5 | 62 |
-| 57600 | 50 us/div | 500 kHz | 8.7 | 47 |
-| 115200 | 50 us/div | 500 kHz | 4.3 | 94 |
-| 230400 | 20 us/div | 1.25 MHz | 5.4 | 75 |
+| 1200 | 2 ms/div | 12.5 kHz | 10.4 | 78 |
+| 2400 | 1 ms/div | 25 kHz | 10.4 | 78 |
+| 4800 | 1 ms/div | 25 kHz | 5.2 | 156 |
+| 9600 | 0.5 ms/div | 50 kHz | 5.2 | 156 |
+| 14400 | 0.2 ms/div | 125 kHz | 8.7 | 94 |
+| 19200 | 0.2 ms/div | 125 kHz | 6.5 | 124 |
+| 38400 | 0.1 ms/div | 250 kHz | 6.5 | 124 |
+| 57600 | 50 us/div | 500 kHz | 8.7 | 94 |
+| 115200 | 50 us/div | 500 kHz | 4.3 | 188 |
+| 230400 | 20 us/div | 1.25 MHz | 5.4 | 150 |
 
 Higher rates in the same row range also work with the next faster timebase,
 for example 9600 at 0.2 ms/div (13 samples per bit). 460800 and above need more
