@@ -32,6 +32,7 @@ extern void __real_Keys_Detect(void);
 extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
 extern u16 Smpl[];
 extern u8 About_Flag;
+extern void prod_idle(void);
 extern volatile u32 SysCnt;   /* ms, wraps at 1000 */
 #define HOLD_MS 1500
 #define MIN_VPP 48            /* ADC counts, idle noise measures 8 to 15 */
@@ -583,6 +584,7 @@ void __wrap_Keys_Detect(void)
     static u16 prev;
 
     __real_Keys_Detect();
+    prod_idle();
     if (About_Flag) {            /* About screen owns the display */
         prev = KeyIn;
         return;

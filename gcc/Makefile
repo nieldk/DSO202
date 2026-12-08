@@ -26,7 +26,7 @@ CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sr
 READOUT ?= 1
 ifeq ($(READOUT),1)
 RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c) $(abspath src/about.c) $(abspath src/product.c)
-WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process -Wl,--wrap=Open_Bmp -Wl,--wrap=Product_Pop
+WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process -Wl,--wrap=Open_Bmp -Wl,--wrap=Product_Pop -Wl,--wrap=List_Pop
 # QUIET=0 keeps the key click beep
 QUIET ?= 1
 ifeq ($(QUIET),1)

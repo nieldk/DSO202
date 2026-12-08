@@ -105,9 +105,28 @@ static void page(void)
     row(11, "Battery", s);
 }
 
+/* The key handler calls List_Pop right after Show_PopMenu, which would show
+   the stale popup buffer. Skip that one call. */
+static u8 skip;
+
+void prod_idle(void)
+{
+    skip = 0;
+}
+
+extern void __real_List_Pop(void);
+void __wrap_List_Pop(void)
+{
+    if (skip)
+        skip = 0;
+    else
+        __real_List_Pop();
+}
+
 void __wrap_Product_Pop(u8 *Str, u16 X, u16 Y, u16 H, u16 Wd)
 {
     (void)Str; (void)X; (void)Y; (void)H; (void)Wd;
+    skip = 1;
     if (About_Flag) {                           /* M key again: close */
         About_Flag = 0;
         ClosePop();                             /* stock popup close: hide the popup layer */
