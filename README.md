@@ -38,6 +38,7 @@ Build options (`make VAR=value`):
 |---|---|---|
 | `DEPTH_IDX` | 3 | Default capture depth: 0 = 1K, 1 = 2K, 2 = 4K, 3 = 8K |
 | `STYLE` | 1 | 1 gives the stock menus, popups and dialogs the dark look of the decoder popup (dark box, white text and border; right menu rows dark, selected row green). 0 keeps the stock white boxes and bars |
+| `NOISE` | 1 | Passes of a 1-2-1 smoothing filter over each finished capture, before the stock code draws and measures it (`gcc/src/smooth.c`). One pass cuts random sample noise to about 0.6 (host test, uniform noise); an edge spreads over two samples. 2 gives about 0.4. 0 is off. Not tested on a DS202 yet |
 | `QUIET` | 1 | 1 removes the key click beep. 0 keeps it |
 | `RUNS` | 1 | 1 shows the first run lengths next to the UART baud |
 | `FAST20` | 0 | 1 is experimental: 20 us/div samples at 2.48 MHz instead of 1.24 MHz. Tried on a DS202: UART decodes, but not reliably. The waveform time axis may be off at that timebase |

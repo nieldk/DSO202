@@ -32,6 +32,8 @@ extern void __real_Keys_Detect(void);
 extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
 extern u16 Smpl[];
 extern u8 About_Flag;
+extern void smooth_capture(void);
+extern void smooth_reset(void);
 extern void prod_idle(void);
 extern volatile u32 SysCnt;   /* ms, wraps at 1000 */
 #define HOLD_MS 1500
@@ -557,6 +559,7 @@ extern void __real_Process(void);
 void __wrap_Process(void)
 {
     in_proc = 1;
+    smooth_capture();
     __real_Process();
     in_proc = 0;
     guard_pop();
@@ -568,6 +571,7 @@ void __wrap_Process(void)
 void __wrap_ADC_Start(void)
 {
     found = 0;
+    smooth_reset();
     if (mode && in_proc) {
         poll();
         if (found) {             /* data collected: stop and keep the screen */

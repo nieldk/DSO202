@@ -25,7 +25,7 @@ CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sr
   -I$(SRC)/Libraries/STM32_USB-FS-Device_Driver/inc
 READOUT ?= 1
 ifeq ($(READOUT),1)
-RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c) $(abspath src/about.c) $(abspath src/product.c)
+RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c) $(abspath src/about.c) $(abspath src/product.c) $(abspath src/smooth.c)
 WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process -Wl,--wrap=Open_Bmp -Wl,--wrap=Product_Pop -Wl,--wrap=List_Pop
 # QUIET=0 keeps the key click beep
 QUIET ?= 1
@@ -33,6 +33,9 @@ ifeq ($(QUIET),1)
 CFLAGS += -DQUIET_KEYS
 WRAP += -Wl,--wrap=Beep
 endif
+# NOISE=n: n passes of a 1-2-1 smoothing filter on each capture, 0 = off
+NOISE ?= 1
+CFLAGS += -DNOISE_PASSES=$(NOISE)
 FAULT ?= 1
 ifeq ($(FAULT),1)
 CFLAGS += -DFAULT_SHOW
