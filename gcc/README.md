@@ -71,3 +71,5 @@ Key click beeps (50 ms) are dropped by default. `make QUIET=0` keeps them.
 The stock Option page also has a Volume setting.
 
 Default capture depth: `DEPTH_IDX=3` (8K) is the default. `prepare.py` writes a copy of the stock `Menu.c` with the Depth default changed in `PopMenu1_Value` and `PopMenu1_CValue`, and the Makefile builds that copy. `DEPTH_IDX=2` gives the stock 4K. At 8K the FFT is off (it needs 4K or less). A parameter file loaded from the USB disk at start still overrides the default.
+
+Auto depth: entering the FFT mode sets Depth to 4K, leaving it sets 8K. Other mode changes leave Depth alone. Nothing changes while the scope is stopped. The Window position is reset by the same rule as the stock Depth menu.

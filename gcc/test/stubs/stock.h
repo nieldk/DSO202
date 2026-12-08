@@ -24,7 +24,9 @@ void OpenPop(u8 x, u8 y, u8 h, u8 w, u8 mode);
 void Pop_STR6x8(u16 x, u16 y, u8 mode, u8 *s);
 void PopPixel(u8 c);
 #define K_PWR 1
+#define WIN_Posi 4
 #define WIN_Depth 0
+#define WIN_T0 5
 #define TIM_Base 1
 typedef const uint16_t uc16;
 extern uc16 PSC[], ARR[];

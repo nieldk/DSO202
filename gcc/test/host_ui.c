@@ -5,7 +5,7 @@
 #include "stock.h"
 #define N 4000
 s32 PmaxA, PminA, PmaxB, PminB, PvppA, PvppB;
-s16 PopMenu1_Value[4];
+s16 PopMenu1_Value[8];
 uc16 PSC[] = { 2, 2, 2, 2, 4, 32 };
 uc16 ARR[] = { 29, 29, 29, 29, 29, 9 };
 const uint16_t DEPTH[] = { N, N, N, 8192 };
@@ -17,7 +17,8 @@ void Beep(u16 ms) { (void)ms; }
 volatile u32 SysCnt;
 u8 Status;
 void Update_Status(void) {}
-void __real_ADC_Start(void) {}
+static int adc_starts;
+void __real_ADC_Start(void) { adc_starts++; }
 void __real_Keys_Detect(void) {}
 void __real_Process(void) {}
 static char LH[64], L205[64], L195[64];
@@ -54,7 +55,8 @@ static void stats(void)
 }
 static int cur;
 static void wait_hold(void) { int i; for (i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; KeyIn = 0; __wrap_Keys_Detect(); } }
-static void press(void) { KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect(); cur = (cur + 1) % 12; }
+static int keep_depth;   /* the auto depth switch is only under test in one block */
+static void press(void) { KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect(); cur = (cur + 1) % 12; if (!keep_depth) PopMenu1_Value[WIN_Depth] = 0; }
 
 static void mode_force(int n)
 {
@@ -169,6 +171,20 @@ int main(void)
     KeyIn = 0; __wrap_Keys_Detect();
     if (!strstr(LH, "v2000")) { printf("FAIL failure latched |%s|\n", LH); fails++; }
     /* menu code restarting the capture must not decode or draw */
+    /* depth follows FFT: 4K in, 8K out, untouched between decoders and while stopped */
+    keep_depth = 1; Status = 0; mode_force(0);
+    PopMenu1_Value[WIN_Depth] = 3; PopMenu1_Value[WIN_T0] = 2; adc_starts = 0;
+    mode_force(11);
+    if (PopMenu1_Value[WIN_Depth] != 2 || PopMenu1_Value[WIN_Posi] != DEPTH[2] - 305 || adc_starts != 1)
+        { printf("FAIL depth into fft\n"); fails++; }
+    mode_force(0);
+    if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 2) { printf("FAIL depth out of fft\n"); fails++; }
+    adc_starts = 0; mode_force(1); mode_force(5);
+    if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 0) { printf("FAIL depth between decoders\n"); fails++; }
+    mode_force(0); adc_starts = 0; Status = 2; mode_force(11);
+    if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 0) { printf("FAIL depth changed while stopped\n"); fails++; }
+    Status = 0; mode_force(0);
+    PopMenu1_Value[WIN_Depth] = 0; PopMenu1_Value[WIN_T0] = 0; keep_depth = 0;
     Status = 0; stats(); uart_wave(8, 0, 12); mode_force(1);
     SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start();
     if (Status == 2) { printf("FAIL decoded outside Process\n"); fails++; }

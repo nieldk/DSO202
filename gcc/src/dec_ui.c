@@ -507,6 +507,22 @@ static u8 poll(void)
 extern void __real_ADC_Start(void);
 static u8 in_proc;           /* ADC_Start is called from Process */
 
+/* FFT needs 4K, the decoders want 8K. Skipped while stopped: the frozen data has the old depth. */
+static void set_depth(u8 d)
+{
+    u16 n = DEPTH[d];
+
+    if (Status == STOP || PopMenu1_Value[WIN_Depth] == d)
+        return;
+    PopMenu1_Value[WIN_Depth] = d;
+    switch (PopMenu1_Value[WIN_T0]) {   /* same window rule as the stock Depth menu */
+    case 0: PopMenu1_Value[WIN_Posi] = 0; break;
+    case 1: PopMenu1_Value[WIN_Posi] = n / 2; break;
+    default: PopMenu1_Value[WIN_Posi] = n - 305; break;
+    }
+    __real_ADC_Start();
+}
+
 void dec_proc(u8 on)
 {
     in_proc = on;
@@ -556,7 +572,11 @@ void __wrap_Keys_Detect(void)
 
     __real_Keys_Detect();
     if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP)) {
+        u8 was_fft = mode && pre[mode - 1].kind == K_FFT;
+
         mode = (mode + 1) % (NPRE + 1);
+        if ((mode && pre[mode - 1].kind == K_FFT) != was_fft)
+            set_depth(was_fft ? 3 : 2);
         latch = 0;
         clear();
         if (mode)
