@@ -55,15 +55,15 @@ Miniware's own 1.32 and later releases ask for the disk to be formatted after th
 
 ### Script
 
-`tools/ds202flash.py` does steps 2 to 4. It checks that the hex is valid and inside the APP area (0x08008000 to 0x0803FFFF), finds the DFU disk, copies the file as `DS202APP.HEX` and waits for the `.RDY` rename. The DS202 drops off USB while it programs, so the script waits for the disk to come back and then reports `.RDY` or `.ERR`.
+`tools/ds202flash.py` does steps 2 to 4. It checks that the hex is valid and inside the APP area (0x08008000 to 0x0803FFFF) and finds the DFU disk. On Windows it then writes the FAT12 sectors directly (raw mode). On Linux and macOS it copies the file as `DS202APP.HEX`, waits for the `.RDY` rename and reports `.RDY` or `.ERR`; the DS202 drops off USB while it programs, so the script waits for the disk to come back.
 
     python3 tools/ds202flash.py gcc/build/ds202app.hex
     python3 tools/ds202flash.py gcc/build/ds202app.hex --disk /run/media/$USER/DFU_V3_40_D
     python3 tools/ds202flash.py --list
 
-The disk must be mounted. There is also `--raw /dev/sdX` (or `D:` on Windows), which writes the FAT12 sectors directly like the LA104 `dfuload`. On Windows it works on a DS202 with DFU V3_60_D (`py tools/ds202flash.py gcc/build/ds202app.hex --raw D:`). Copy mode on the same unit ended with the disk disconnecting and no confirmation. Raw mode needs root on Linux.
+The disk must be mounted. Raw mode writes the FAT12 sectors directly like the LA104 `dfuload`. It is the default on Windows (`py tools/ds202flash.py gcc/build/ds202app.hex`, or `--raw D:` to name the drive) and works on a DS202 with DFU V3_60_D. `--raw /dev/sdX` also works on Linux with root. `--copy` selects copy mode on Windows; on the same unit it ended with the disk disconnecting and no confirmation.
 
-Copy mode is tested only against a temporary directory with a simulated rename. `--raw` is confirmed on one DS202 (Windows, DFU V3_60_D) and checks the geometry first: it refuses to write if the boot sector or the `DFU V` label do not match.
+Copy mode is tested only against a temporary directory with a simulated rename. Raw mode is confirmed on one DS202 (Windows, DFU V3_60_D) and checks the geometry first: it refuses to write if the boot sector or the `DFU V` label do not match.
 
 The stock firmware downloads from www.minidso.com. Keep the stock package so you can restore it the same way.
 

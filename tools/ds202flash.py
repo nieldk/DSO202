@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """Flash a Miniware DS202 through its DFU disk.
 
-  1. Hold Power for 4 s to enter DFU. A disk named "DFU V3_40_D" appears.
-  2. python3 ds202flash.py ds202app_full.hex
+  1. Hold Power for 4 s to enter DFU. A disk named "DFU V3_xx_D" appears.
+  2. python3 ds202flash.py ds202app.hex
 
-The hex file is copied to the DFU disk and the script waits until the DS202
-renames it from .hex to .rdy. Then restart the DS202.
+Windows writes the FAT12 sectors directly (raw mode, like the LA104 dfuload).
+Linux and macOS copy the hex to the DFU disk and wait until the DS202 renames
+it from .hex to .rdy. Then restart the DS202.
 
-  ds202flash.py FILE.hex                 find the DFU disk, copy, wait for .rdy
+  ds202flash.py FILE.hex                 find the DFU disk and flash it
   ds202flash.py FILE.hex --disk PATH     use this mount point or drive letter
+  ds202flash.py FILE.hex --raw DEV       raw write to DEV (/dev/sdX or D:)
+  ds202flash.py FILE.hex --copy          copy mode, also on Windows
   ds202flash.py --list                   show the DFU disks that are found
-  ds202flash.py FILE.hex --raw DEV       write the FAT12 sectors directly, as
-                                         the LA104 dfuload does (/dev/sdX or D:)
 
---raw is untested on the DS202. It refuses to write unless the disk geometry
-and label match what dfuload expects. Linux needs root for it, Windows an
-Administrator prompt.
+Raw mode is confirmed on a DS202 with DFU V3_60_D (Windows). It refuses to
+write unless the disk geometry and label match what dfuload expects. Linux
+needs root for it.
 """
 import argparse
 import os
@@ -277,7 +278,8 @@ def main(argv):
     ap = argparse.ArgumentParser(description="Flash a Miniware DS202 APP hex.")
     ap.add_argument("hex", nargs="?", help="APP hex file")
     ap.add_argument("--disk", help="mount point or drive letter of the DFU disk")
-    ap.add_argument("--raw", metavar="DEV", help="raw FAT12 write, untested on DS202")
+    ap.add_argument("--raw", metavar="DEV", help="raw FAT12 write (default on Windows)")
+    ap.add_argument("--copy", action="store_true", help="copy mode instead of raw on Windows")
     ap.add_argument("--list", action="store_true", help="list DFU disks and exit")
     ap.add_argument("--timeout", type=int, default=30, help="seconds to wait for .RDY")
     a = ap.parse_args(argv[1:])
@@ -289,9 +291,14 @@ def main(argv):
         ap.error("hex file required")
     lo, hi = check_hex(a.hex)
     print("%s: 0x%08X-0x%08X, %d bytes of code" % (a.hex, lo, hi, hi - lo))
+    if a.raw and a.copy:
+        ap.error("--raw and --copy exclude each other")
     if a.raw:
         return raw_flash(a.raw, a.hex)
-    return copy_flash(pick_disk(a.disk), a.hex, a.timeout)
+    disk = pick_disk(a.disk)
+    if os.name == "nt" and not a.copy:
+        return raw_flash(disk.rstrip("\\"), a.hex)
+    return copy_flash(disk, a.hex, a.timeout)
 
 
 if __name__ == "__main__":
