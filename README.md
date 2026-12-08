@@ -108,7 +108,7 @@ All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulate
 ## Known limits
 
 - Unverified on hardware: I2C, SPI and FFT readouts, and the 1.37 build as a whole.
-- An extra byte can show before the first decoded UART text (for example `F5` before `LA104UART`). Not fixed.
+- A capture that starts inside a frame used to decode a stray byte before the text (for example `55 F5` before `LA104UART`, the tail of the previous message misframed). The decoder now starts at the first idle of 9 bit times, if that idle begins within the first 3 frames. A message of 3 frames or fewer that starts less than 9 bit times after the buffer start loses its first bytes. Build with `-DDEC_LEAD_FRAMES=0` to turn the rule off. Not yet tried on a DS202.
 - UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz).
 - RAM is tight: see the Build section.
 - SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
