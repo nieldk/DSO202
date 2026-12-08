@@ -16,7 +16,7 @@ ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sra -ffunction-sections -fdata-sections -finput-charset=latin1 -w \
   -DPOPUP=$(POPUP) $(if $(filter 1,$(RUNS)),-DRUNS_HEAD) -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim -I../decoders \
   -I$(SRC)/ALL/Inc -I$(SRC)/ALL/Src -I$(SRC)/Libraries/CMSIS/Device/Include \
-  -I$(SRC)/Libraries/CMSIS/Device \
+  -I$(SRC)/Libraries/CMSIS/Device -I$(SRC)/Libraries/CMSIS/Device/STM32F30x/Include \
   -I$(SRC)/Libraries/STM32F30x_StdPeriph_Driver/inc \
   -I$(SRC)/Libraries/STM32_USB-FS-Device_Driver/inc
 READOUT ?= 1
@@ -43,7 +43,7 @@ endif
 APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c %/Menu.c,$(wildcard $(SRC)/ALL/Src/*.c)) $(GEN)/Menu.c
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
-         $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c \
+         $(firstword $(wildcard $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c $(SRC)/Libraries/CMSIS/Device/STM32F30x/Source/system_stm32f30x.c)) \
          $(RO_C)
 OBJS := $(patsubst %.c,build/%.o,$(notdir $(APP_C) $(LIB_C)))
 ASMS := $(GEN)/Display.o $(GEN)/startup.o $(GEN)/dfu_bios.o

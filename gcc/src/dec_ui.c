@@ -12,8 +12,8 @@
 #include "decode.h"
 #include "fft.h"
 
-#define NITEM 16
-#define COLS 48
+#define NITEM 12
+#define COLS 40
 #define LINE_X 4
 #define HEAD_Y 215            /* direct-draw fallback rows */
 #define HEX_Y 205

@@ -73,3 +73,6 @@ The stock Option page also has a Volume setting.
 Default capture depth: `DEPTH_IDX=3` (8K) is the default. `prepare.py` writes a copy of the stock `Menu.c` with the Depth default changed in `PopMenu1_Value` and `PopMenu1_CValue`, and the Makefile builds that copy. `DEPTH_IDX=2` gives the stock 4K. At 8K the FFT is off (it needs 4K or less). A parameter file loaded from the USB disk at start still overrides the default.
 
 Auto depth: entering the FFT mode sets Depth to 4K, leaving it sets 8K. Other mode changes leave Depth alone. Nothing changes while the scope is stopped. The Window position is reset by the same rule as the stock Depth menu.
+
+APP 1.37: the Makefile also builds the Miniware 1.37 source (https://github.com/nieldk/DS202-APP-1.37): `make SRC=/path/to/DS202-APP-1.37`. It handles both library layouts. 1.37 uses about 70 bytes more RAM than 1.28, so the readout buffers are `COLS 40` and `NITEM 12` and 8 bytes of RAM are left in the 1.37 build. The decoder shows at most 12 frames. Checked only in the emulator (boot, popup render, cycling all modes), not on a DS202.
+
