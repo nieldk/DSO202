@@ -4,7 +4,7 @@ Wildcat-style features for the Miniware DS202 (STM32F303VC), built from the stoc
 
 <img width="320" height="240" alt="image" src="https://github.com/user-attachments/assets/28578c67-9834-4993-9d3b-f41ded38504c" />
 
-Status: the UART readout has been used on a DS202 (9600 to 230400 baud decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build has not been tried on a DS202 yet, only in the emulator.
+Status: the UART readout has been used on a DS202 (9600 to 230400 baud decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build runs on a DS202: the short PWR press (decoder presets) and the About screen are confirmed.
 
 ## What is here
 
@@ -111,7 +111,7 @@ All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulate
 
 ## Known limits
 
-- Unverified on hardware: I2C, SPI and FFT readouts, and the 1.37 build as a whole.
+- Unverified on hardware: I2C, SPI and FFT readouts.
 - Bytes before the text (for example `55 F5` before `LA104UART`) are real frames: a saved capture of that signal (8192 samples, 13 samples per bit) holds them, preceded by about 78 bit times of low line. The decoder reads them correctly.
 - UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz). A `FAST20=1` build samples 20 us/div at 2.48 MHz and decodes 460800, but not reliably. Above 460800 is out of reach.
 - RAM is tight: see the Build section.
