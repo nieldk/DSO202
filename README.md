@@ -108,7 +108,7 @@ All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulate
 ## Known limits
 
 - Unverified on hardware: I2C, SPI and FFT readouts, and the 1.37 build as a whole.
-- An extra byte can show before the first decoded UART text (for example `F5` before `LA104UART`). Not fixed.
+- Bytes before the text (for example `55 F5` before `LA104UART`) are real frames: a saved capture of that signal (8192 samples, 13 samples per bit) holds them, preceded by about 78 bit times of low line. The decoder reads them correctly.
 - UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz).
 - RAM is tight: see the Build section.
 - SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
