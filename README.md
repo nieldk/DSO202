@@ -29,7 +29,7 @@ Needs arm-none-eabi-gcc, binutils, make and python3.
 
 Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
 After a `git pull` or a change to `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated. A change of `SRC` is detected by the Makefile.
-Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 40 bytes are free. A link error about RAM overflow means the app no longer fits.
+Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 32 bytes are free. A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
 
 Build options (`make VAR=value`):
@@ -37,6 +37,7 @@ Build options (`make VAR=value`):
 | Option | Default | Effect |
 |---|---|---|
 | `DEPTH_IDX` | 3 | Default capture depth: 0 = 1K, 1 = 2K, 2 = 4K, 3 = 8K |
+| `STYLE` | 1 | 1 gives the stock menus, popups and dialogs the dark look of the decoder popup (dark box, white text and border; right menu rows dark, selected row green). 0 keeps the stock white boxes and bars |
 | `QUIET` | 1 | 1 removes the key click beep. 0 keeps it |
 | `RUNS` | 1 | 1 shows the first run lengths next to the UART baud |
 | `FAST20` | 0 | 1 is experimental: 20 us/div samples at 2.48 MHz instead of 1.24 MHz. Tried on a DS202: UART decodes, but not reliably. The waveform time axis may be off at that timebase |

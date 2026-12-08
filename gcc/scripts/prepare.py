@@ -167,6 +167,18 @@ m = read(os.path.join(s, "Menu.c"))
 m, k = re.subn(r"(\n\s*0,\s+)2(,\s+0,\s+0,\s+//\s*Win\s+POSI\s*\|DEPTH\| EN\s*\n)",
                lambda x: x.group(1) + d + x.group(2), m)
 assert k == 2, "depth default not found in Menu.c (%d)" % k
+
+# STYLE=1: popups, dialogs and the right menu use the dark look of the
+# decoder popup (DAR background, WHT text). Stock is white boxes and bars.
+style = os.environ.get("STYLE", "1") == "1"
+if style:
+    m, k = re.subn(r"PopColor\(WHT,\s*DAR\)", "PopColor(DAR, WHT)", m)
+    assert k == 3, "popup colors not found in Menu.c (%d)" % k
+    m, k = re.subn(r"if\(menu\.menu_index\[menu\.current\]==n\)Background=GRN;\s*else\s+Background=WHT;\s*Foreground=BLK;",
+                   "if(menu.menu_index[menu.current]==n){ Background=GRN; Foreground=BLK; }\n      else { Background=DAR; Foreground=WHT; }", m)
+    assert k == 1, "menu row colors not found in Menu.c (%d)" % k
+    m, k = re.subn(r'Pop_STR\(Px,Py,INV, " No "\)', 'Pop_STR6x8(Px,Py,INV, " No ")', m)
+    assert k == 1, "No label not found in Menu.c (%d)" % k
 open(os.path.join(out, "Menu.c"), "w", encoding="latin1").write(m)
 
 # Experimental FAST20=1: sample timer for 20 us/div at PSC 2 (2.48 MHz) instead
@@ -176,3 +188,9 @@ if os.environ.get("FAST20") == "1":
     m, k = re.subn(r"(uc16 PSC\[\]\s*=\{\s*2 ,\s+2 ,\s+2 ,\s+2 ,\s+)4( ,)", r"\g<1>2\2", m)
     assert k == 1, "PSC table not found in Process.c (%d)" % k
     open(os.path.join(out, "Process.c"), "w", encoding="latin1").write(m)
+
+if style:
+    m = read(os.path.join(s, "Draw.c"))
+    m, k = re.subn(r"PopColor\(WHT,\s*DAR\)", "PopColor(DAR, WHT)", m)
+    assert k == 4, "popup colors not found in Draw.c (%d)" % k
+    open(os.path.join(out, "Draw.c"), "w", encoding="latin1").write(m)
