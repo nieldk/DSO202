@@ -571,7 +571,7 @@ void __wrap_Keys_Detect(void)
     static u16 prev;
 
     __real_Keys_Detect();
-    if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP)) {
+    if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP) && !StdBy_Flag) {
         u8 was_fft = mode && pre[mode - 1].kind == K_FFT;
 
         mode = (mode + 1) % (NPRE + 1);
@@ -587,6 +587,7 @@ void __wrap_Keys_Detect(void)
         age = HOLD_MS;
         redo = 1;
         Beep(50);
+        KeyIn = 0;               /* 1.37 would take this press as standby */
     }
     prev = KeyIn;
     if (!mode) {

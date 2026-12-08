@@ -9,7 +9,7 @@ s16 PopMenu1_Value[8];
 uc16 PSC[] = { 2, 2, 2, 2, 4, 32 };
 uc16 ARR[] = { 29, 29, 29, 29, 29, 9 };
 const uint16_t DEPTH[] = { N, N, N, 8192 };
-u8 PopType; u16 KeyIn;
+u8 PopType; u16 KeyIn; u8 StdBy_Flag;
 static struct dma d; struct dma *DMA_CH_A = &d;
 uint16_t Smpl[2 * 8192];
 void SetColor(u16 b, u16 f) { (void)b; (void)f; }
@@ -171,6 +171,13 @@ int main(void)
     KeyIn = 0; __wrap_Keys_Detect();
     if (!strstr(LH, "v2000")) { printf("FAIL failure latched |%s|\n", LH); fails++; }
     /* menu code restarting the capture must not decode or draw */
+    /* the PWR press is consumed, except while the screen is in standby */
+    mode_force(0); KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect();
+    if (KeyIn != 0) { printf("FAIL pwr press not consumed\n"); fails++; }
+    cur = (cur + 1) % 12;
+    StdBy_Flag = 1; KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect();
+    if (KeyIn != K_PWR) { printf("FAIL standby wake press eaten\n"); fails++; }
+    StdBy_Flag = 0; mode_force(0);
     /* depth follows FFT: 4K in, 8K out, untouched between decoders and while stopped */
     keep_depth = 1; Status = 0; mode_force(0);
     PopMenu1_Value[WIN_Depth] = 3; PopMenu1_Value[WIN_T0] = 2; adc_starts = 0;

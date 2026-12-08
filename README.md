@@ -71,7 +71,7 @@ Not confirmed: whether the loader needs the `DS202APP` filename, and whether it 
 
 ## Use the protocol readout
 
-Short press of PWR steps through the presets, then off. A long press still does what the stock firmware does, but each press also steps the preset once:
+Short press of PWR steps through the presets, then off. On 1.37 the stock short press means standby (screen off), so the readout takes that press instead. The screen still goes to standby after the stock timeout, a long press opens the power menu, and a press while the screen is off only wakes it. Presets:
 
 1. UART 8N1, 8E1, 8O1, 7E1
 2. I2C
