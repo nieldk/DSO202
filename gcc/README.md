@@ -15,7 +15,7 @@ Result (arm-none-eabi-gcc 13.2.1, -Os, newlib-nano, soft float)
 - Image: 88168 bytes at 0x08008000 (stock IAR image: 92380).
 - RAM: 40632 bytes including the stack (stock: 40576). 328 bytes free.
 
-Status: builds and links. Not run on hardware. Display.s needed fixes: BL inside IT blocks is rewritten as a skip branch, wide ADD/SUB immediates use ADDW/SUBW, and every label is flagged Thumb (newer ld rejects branches to untyped symbols). The BIOS stubs load the fixed address with ldr/bx instead of b.w.
+Status: builds and links. Not run on hardware. Display.s needed fixes: BL inside IT blocks is rewritten as a skip branch, wide ADD/SUB immediates use ADDW/SUBW, and every label is flagged Thumb (newer ld rejects branches to untyped symbols). The BIOS stubs jump to the fixed address with `ldr.w pc` and leave R12 alone.
 
 Protocol readout (experimental, not run on hardware)
 - gcc/src/dec_ui.c wraps Keys_Detect with `-Wl,--wrap`, so no stock source is changed.
@@ -63,8 +63,9 @@ FAULT=1 (default) points the four fault vectors at a reporter in dec_ui.c.
 On a fault the screen shows the fault kind, stacked PC and LR, CFSR and BFAR,
 then stops. Look the PC up with `arm-none-eabi-addr2line -e build/ds202app.elf`.
 
-BIOS stubs are plain `b.w` branches. The earlier `ldr ip` + `bx ip` stubs
-clobbered R12, which Display.S uses as the popup right edge, so any popup was
+BIOS stubs are `ldr.w pc, =addr` (the address comes from a literal, so there is no
+relocation to an absolute address, which newer ld rejects as ARM or Thumb
+unknown). The earlier `ldr ip` + `bx ip` stubs clobbered R12, which Display.S uses as the popup right edge, so any popup was
 drawn to the end of the window and read past the popup buffer (HardFault).
 
 Key click beeps (50 ms) are dropped by default. `make QUIET=0` keeps them.

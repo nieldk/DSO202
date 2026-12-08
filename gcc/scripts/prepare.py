@@ -122,7 +122,8 @@ def gen_bios(text):
     o = [".syntax unified", ".thumb", '.section .text.bios,"ax",%progbits']
     for n, a in ents:
         o += [".thumb_func", ".global " + n, n + ":",
-              "    b.w " + hex(int(a, 16) & ~1), ""]       # IP must survive: Display.S keeps R12
+              "    ldr.w pc, =" + hex(int(a, 16) | 1), ""]  # IP must survive: Display.S keeps R12
+    o.append(".ltorg")
     return "\n".join(o) + "\n"
 
 
