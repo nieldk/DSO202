@@ -47,7 +47,7 @@ Build options (`make VAR=value`):
 Source: DS202 User Manual V1.0, chapter 8 "Firmware upgrades". The loader is in the closed DFU region (0x08000000 to 0x08007FFF), which this build leaves alone.
 
 1. Long press the Power button for 4 seconds to enter DFU mode. The indicator light flickers.
-2. Connect the DS202 to the PC with a USB cable. A removable disk named `DFU V3_40_D` appears.
+2. Connect the DS202 to the PC with a USB cable. A removable disk named `DFU V3_xx_D` appears (V3_40_D and V3_60_D seen).
 3. Copy the `.hex` file to the root of that disk, or run the script below. Use `gcc/build/ds202app.hex`. The manual's example is named `DS202APP.hex`, so copy it under that name.
 4. When the extension changes from `hex` to `rdy`, restart the DS202. The upgrade is finished.
 
@@ -55,7 +55,7 @@ Miniware's own 1.32 and later releases ask for the disk to be formatted after th
 
 ### Script
 
-`tools/ds202flash.py` does steps 2 to 4. It checks that the hex is valid and inside the APP area (0x08008000 to 0x0803FFFF), finds the DFU disk, copies the file as `DS202APP.HEX` and waits for the `.RDY` rename.
+`tools/ds202flash.py` does steps 2 to 4. It checks that the hex is valid and inside the APP area (0x08008000 to 0x0803FFFF), finds the DFU disk, copies the file as `DS202APP.HEX` and waits for the `.RDY` rename. The DS202 drops off USB while it programs, so the script waits for the disk to come back and then reports `.RDY` or `.ERR`.
 
     python3 tools/ds202flash.py gcc/build/ds202app.hex
     python3 tools/ds202flash.py gcc/build/ds202app.hex --disk /run/media/$USER/DFU_V3_40_D

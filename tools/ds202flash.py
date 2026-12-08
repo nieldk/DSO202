@@ -151,18 +151,28 @@ def copy_flash(disk, src, timeout):
     print("Copied %d bytes to %s" % (len(data), dst))
     print("Waiting for the DS202 to rename it to %s.RDY ..." % stem)
     end = time.time() + timeout
+    gone = False
     while time.time() < end:
         names = listing(disk)
-        if names is None:
-            print("The disk disappeared. Check the DS202 screen; if it shows "
-                  "the upgrade as done, restart it.")
-            return 0
+        if names is None:               # the unit drops off USB while it programs
+            if not gone:
+                print("Disk disconnected, waiting for it to come back ...")
+            gone = True
+            time.sleep(0.5)
+            continue
         if stem + ".RDY" in names:
             print("Done. Restart the DS202.")
             return 0
+        if stem + ".ERR" in names:
+            print("The DS202 rejected the file (%s.ERR). Check that the hex is "
+                  "for the DS202 APP." % stem, file=sys.stderr)
+            return 1
+        if gone:
+            print("Disk is back with no %s.RDY. Files: %s" % (stem, ", ".join(sorted(names)) or "none"))
+            return 2
         time.sleep(0.5)
-    print("No .RDY after %d s. The file may not have been accepted: check that "
-          "the hex is for the DS202 APP." % timeout, file=sys.stderr)
+    print("No .RDY after %d s. If the DS202 screen shows the upgrade as done, "
+          "restart it." % timeout, file=sys.stderr)
     return 1
 
 
