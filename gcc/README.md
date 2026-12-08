@@ -15,9 +15,9 @@ Result (arm-none-eabi-gcc 13.2.1, -Os, newlib-nano, soft float)
 - Image: 88168 bytes at 0x08008000 (stock IAR image: 92380).
 - RAM: 40632 bytes including the stack (stock: 40576). 328 bytes free.
 
-Status: builds and links. Not run on hardware. Display.s needed fixes: BL inside IT blocks is rewritten as a skip branch, wide ADD/SUB immediates use ADDW/SUBW, and every label is flagged Thumb (newer ld rejects branches to untyped symbols). The BIOS stubs jump to the fixed address with `ldr.w pc` and leave R12 alone.
+Status: builds, links and runs on a DS202. Display.s needed fixes: BL inside IT blocks is rewritten as a skip branch, wide ADD/SUB immediates use ADDW/SUBW, and every label is flagged Thumb (newer ld rejects branches to untyped symbols). The BIOS stubs jump to the fixed address with `ldr.w pc` and leave R12 alone.
 
-Protocol readout (experimental, not run on hardware)
+Protocol readout (experimental)
 - gcc/src/dec_ui.c wraps Keys_Detect with `-Wl,--wrap`, so no stock source is changed.
 - Short press of PWR steps through presets, then off: UART 8N1, 8E1, 8O1, 7E1, I2C, SPI m0 to m3 (8 bit, MSB first), SPI m0 16 bit, FFT 512.
 - UART: channel A, baud from the shortest pulse and shown, idle level by majority. A `*` after a byte marks a parity error.
