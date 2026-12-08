@@ -168,3 +168,11 @@ m, k = re.subn(r"(\n\s*0,\s+)2(,\s+0,\s+0,\s+//\s*Win\s+POSI\s*\|DEPTH\| EN\s*\n
                lambda x: x.group(1) + d + x.group(2), m)
 assert k == 2, "depth default not found in Menu.c (%d)" % k
 open(os.path.join(out, "Menu.c"), "w", encoding="latin1").write(m)
+
+# Experimental FAST20=1: sample timer for 20 us/div at PSC 2 (2.48 MHz) instead
+# of PSC 4 (1.24 MHz). Process.c is copied with the fifth PSC entry changed.
+if os.environ.get("FAST20") == "1":
+    m = read(os.path.join(s, "Process.c"))
+    m, k = re.subn(r"(uc16 PSC\[\]\s*=\{\s*2 ,\s+2 ,\s+2 ,\s+2 ,\s+)4( ,)", r"\g<1>2\2", m)
+    assert k == 1, "PSC table not found in Process.c (%d)" % k
+    open(os.path.join(out, "Process.c"), "w", encoding="latin1").write(m)

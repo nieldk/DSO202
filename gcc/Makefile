@@ -8,6 +8,8 @@ endif
 POPUP ?= 1
 # Default capture depth index: 0=1K 1=2K 2=4K 3=8K
 DEPTH_IDX ?= 3
+# FAST20=1: experimental, 20 us/div samples at 2.48 MHz (stock 1.24 MHz)
+FAST20 ?= 0
 # RUNS=1 shows the first run lengths next to the baud
 RUNS ?= 1
 GEN := build/gen
@@ -40,7 +42,7 @@ CFLAGS += -DTRACE_BUILD
 RO_C += $(abspath src/trace.c)
 WRAP += $(foreach f,Read_CalFlag Zero_Align Save_Kpg Read_Kpg Load_Param ClrScrn Show_Title Show_Menu Update_Proc_All Update_Label Battery_Show Process __DrawWindow,-Wl,--wrap=$(f))
 endif
-APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c %/Menu.c,$(wildcard $(SRC)/ALL/Src/*.c)) $(GEN)/Menu.c
+APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c %/Menu.c $(if $(filter 1,$(FAST20)),%/Process.c),$(wildcard $(SRC)/ALL/Src/*.c)) $(GEN)/Menu.c $(if $(filter 1,$(FAST20)),$(GEN)/Process.c)
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
          $(SRC)/Libraries/CMSIS/Device/STM32F30x/Source/system_stm32f30x.c \
@@ -58,11 +60,11 @@ $(GEN)/.src: FORCE
 FORCE:
 $(GEN)/.stamp: $(GEN)/.src
 	mkdir -p $(GEN)
-	FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) python3 -I scripts/prepare.py $(SRC) $(GEN)
+	FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) FAST20=$(FAST20) python3 -I scripts/prepare.py $(SRC) $(GEN)
 	touch $@
 $(GEN)/%.o: $(GEN)/%.S $(GEN)/.stamp
 	$(CC) $(ARCH) -c $< -o $@
-$(GEN)/Display.S $(GEN)/startup.S $(GEN)/dfu_bios.S $(GEN)/Menu.c: $(GEN)/.stamp
+$(GEN)/Display.S $(GEN)/startup.S $(GEN)/dfu_bios.S $(GEN)/Menu.c $(GEN)/Process.c: $(GEN)/.stamp
 build/%.o: %.c $(GEN)/.stamp
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -70,6 +72,11 @@ build/%.o: %.c $(GEN)/.stamp
 build/Menu.o: $(GEN)/Menu.c $(GEN)/.stamp
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
+ifeq ($(FAST20),1)
+build/Process.o: $(GEN)/Process.c $(GEN)/.stamp
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+endif
 build/ds202app.elf: $(OBJS) $(ASMS) ds202.ld
 	$(CC) $(ARCH) -nostartfiles --specs=nano.specs -Wl,--gc-sections \
 	  $(WRAP) -Wl,-Map,build/ds202app.map -T ds202.ld $(OBJS) $(ASMS) \

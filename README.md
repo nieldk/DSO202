@@ -37,6 +37,7 @@ Build options (`make VAR=value`):
 | `DEPTH_IDX` | 3 | Default capture depth: 0 = 1K, 1 = 2K, 2 = 4K, 3 = 8K |
 | `QUIET` | 1 | 1 removes the key click beep. 0 keeps it |
 | `RUNS` | 1 | 1 shows the first run lengths next to the UART baud |
+| `FAST20` | 0 | 1 is experimental: 20 us/div samples at 2.48 MHz instead of 1.24 MHz. Tried on a DS202: UART decodes, but not reliably. The waveform time axis may be off at that timebase |
 | `FAULT` | 1 | 1 shows a fault screen (PC, LR, CFSR, BFAR) instead of a continuous tone |
 | `POPUP` | 1 | 0 draws the readout directly on the screen |
 | `READOUT` | 1 | 0 builds the stock app without the decoders and FFT |
@@ -109,7 +110,7 @@ All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulate
 
 - Unverified on hardware: I2C, SPI and FFT readouts, and the 1.37 build as a whole.
 - Bytes before the text (for example `55 F5` before `LA104UART`) are real frames: a saved capture of that signal (8192 samples, 13 samples per bit) holds them, preceded by about 78 bit times of low line. The decoder reads them correctly.
-- UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz).
+- UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz). A `FAST20=1` build samples 20 us/div at 2.48 MHz and decodes 460800, but not reliably. Above 460800 is out of reach.
 - RAM is tight: see the Build section.
 - SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
 - No UART break or glitch handling, no SPI chip select.
@@ -144,10 +145,13 @@ are real sample rates. Faster timebases are interleaved, so there is no decode.
 | 57600 | 50 us/div | 500 kHz | 8.7 | 94 |
 | 115200 | 50 us/div | 500 kHz | 4.3 | 188 |
 | 230400 | 20 us/div | 1.25 MHz | 5.4 | 150 |
+| 230400 (FAST20) | 20 us/div | 2.48 MHz | 10.8 | 76 |
+| 460800 (FAST20) | 20 us/div | 2.48 MHz | 5.4 | 150 |
 
 Higher rates in the same row range also work with the next faster timebase,
 for example 9600 at 0.2 ms/div (13 samples per bit). 460800 and above need more
-than 1.25 MHz and are not decodable. With trigger NONE or SCAN the stock app
+than 1.25 MHz and are not decodable, except with a `FAST20=1` build (see the Build
+options): the two FAST20 rows above decode, but not reliably. With trigger NONE or SCAN the stock app
 only captures 302 samples on timebases slower than step 11, so use NORM, AUTO
 or SNGL for the slow rates. Pick the idle level on the DS202 trigger edge:
 falling for an idle-high line, rising for idle-low.
