@@ -6,6 +6,7 @@
 
 #define DEC_PE 1   /* parity error */
 #define DEC_FE 2   /* framing error */
+#define DEC_BRK 4  /* break: line active for a whole frame, data 0, with DEC_FE */
 
 typedef struct {
     uint16_t pos;    /* sample index of the frame start */

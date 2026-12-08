@@ -82,6 +82,11 @@ uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
                 continue;
             }
         }
+        /* the start bit must still be active at its centre, else it was a glitch */
+        if ((s[i + spb16 / 32] > thr) ^ inv) {
+            i++;
+            continue;
+        }
         /* bit k is sampled at start + (k + 1.5) bit times */
         for (k = 0; k < nbits + extra; k++) {
             uint32_t p = i + ((uint32_t)spb16 * (2 * k + 3)) / 32;
@@ -97,7 +102,22 @@ uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
             if (!((s[p] > thr) ^ inv))
                 f |= DEC_FE;
         }
-        (void)ones;
+        if ((f & DEC_FE) && !ones) {
+            /* line held active for a whole frame: a break once it ends.
+               A line still held at the end of the buffer is not reported. */
+            uint16_t e = i;
+
+            while (e < n && !((s[e] > thr) ^ inv))
+                e++;
+            if (e < n) {
+                out[cnt].pos = i;
+                out[cnt].data = 0;
+                out[cnt].flags = DEC_FE | DEC_BRK;
+                cnt++;
+            }
+            i = e;
+            continue;
+        }
         if (f & DEC_FE) {
             i++;          /* bad stop: resync on the next edge */
             continue;

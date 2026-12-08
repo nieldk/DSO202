@@ -2,7 +2,7 @@
 
 Wildcat-style features for the Miniware DS202 (STM32F303VC), built from the stock DS202 APP 1.37 source with a GCC toolchain.
 
-Status: the UART readout has been used on a DS202 (9600 baud and higher decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build has not been tried on a DS202 yet, only in the emulator.
+Status: the UART readout has been used on a DS202 (9600 to 230400 baud decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build has not been tried on a DS202 yet, only in the emulator.
 
 ## What is here
 
@@ -80,7 +80,7 @@ Short press of PWR steps through the presets, then off. On 1.37 the stock short 
 4. FFT 512
 
 Wiring and behaviour
-- UART: signal on channel A. The baud rate is measured from the shortest pulse and shown, snapped to a standard rate within 3%. It is shown only for timebases of 10 uS/div and slower, where the sample rate is real. The rate comes from the stock timer tables, 144 MHz / (PSC x ARR), which match the 25 pixels per division scale. A `*` after a byte marks a parity error.
+- UART: signal on channel A. The baud rate is measured from the shortest pulse and shown, snapped to a standard rate within 3%. It is shown only for timebases of 10 uS/div and slower, where the sample rate is real. The rate comes from the stock timer tables, 144 MHz / (PSC x ARR), which match the 25 pixels per division scale. A `*` after a byte marks a parity error, a `!` marks a break (`00`: line held active for more than a frame and then released). A start bit that is not still active at its centre is ignored, so a short glitch on the idle line gives no byte.
 - I2C: channel A = SCL, channel B = SDA. Shows `S`, `P`, bytes, `R` or `W` after the address, `!` for NACK.
 - SPI: channel A = clock, channel B = data.
 - FFT: channel A, 512 points from the start of the capture, Hann window. Shows the three strongest peaks, for example `FFT 512 19.53k`, with interpolation between bins (error under 0.1 bin in the host test). It needs a capture depth of 4K or less (selecting the FFT mode switches Depth to 4K, leaving it switches back to 8K, unless the scope is stopped) and a timebase from 10 uS/div to 5 mS/div. The workspace is the unused upper half of channel A in `Smpl`, so it costs no extra RAM.
@@ -113,8 +113,8 @@ All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulate
 - UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz). A `FAST20=1` build samples 20 us/div at 2.48 MHz and decodes 460800, but not reliably. Above 460800 is out of reach.
 - RAM is tight: see the Build section.
 - SPI mode and word size are presets, not free settings. I2C uses 7-bit addresses only.
-- No UART break or glitch handling, no SPI chip select.
-- The FFT time per pass is not measured. It runs on every main-loop pass while the preset is active.
+- A break is only shown when the line returns to idle inside the capture, and only next to at least one byte. No SPI chip select: the scope has two channels, both used by clock and data.
+- The FFT runs at most once per 1.5 s (the same hold time as the text rows) and takes about 4 ms. That figure is an instruction count of `fft.c` built like the firmware, run in an emulator at 72 MHz, not a measurement on a DS202.
 
 ## Reference trees
 

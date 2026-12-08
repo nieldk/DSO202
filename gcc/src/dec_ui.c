@@ -221,6 +221,17 @@ static void runs(u16 n, u16 thr)
 
 static u8 latch;              /* a failed strong capture stays shown */
 
+/* Frames in it[] that are not breaks. A break only counts next to a real
+   frame: with the wrong polarity, a long idle looks like one. */
+static u16 frames(u16 cnt)
+{
+    u16 k, r = 0;
+
+    for (k = 0; k < cnt; k++)
+        r += !(it[k].flags & DEC_BRK);
+    return r;
+}
+
 static void uart(u16 n, const preset_t *c)
 {
     u16 thr = (PmaxA + PminA) / 2, i, above = 0, spb, cnt, k;
@@ -239,15 +250,15 @@ static void uart(u16 n, const preset_t *c)
         return;
     }
     inv = above < n / 2;                 /* idle level by majority */
-    cnt = dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it, NITEM);
+    cnt = frames(dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it, NITEM));
     /* a long quiet stretch can fool the majority: the polarity with more
        valid frames wins, ties keep the majority guess */
-    k = dec_uart(Smpl, n, thr, !inv, spb, c->nbits, c->parity, it, NITEM);
+    k = frames(dec_uart(Smpl, n, thr, !inv, spb, c->nbits, c->parity, it, NITEM));
     if (k > cnt)
-        cnt = k;
-    else
-        cnt = dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it,
-                      NITEM);
+        inv = !inv;
+    cnt = dec_uart(Smpl, n, thr, inv, spb, c->nbits, c->parity, it, NITEM);
+    if (!frames(cnt))
+        cnt = 0;
     found = cnt > 0;
     if (!found && PvppA >= MIN_VPP)
         fmt = 1;                         /* a real signal that fails: show why */
@@ -279,7 +290,7 @@ static void uart(u16 n, const preset_t *c)
     for (k = 0; k < cnt; k++) {
         put_txt(pos + 1, it[k].data);
         put_hex(it[k].data);
-        put((it[k].flags & DEC_PE) ? '*' : ' ');
+        put((it[k].flags & DEC_BRK) ? '!' : (it[k].flags & DEC_PE) ? '*' : ' ');
     }
 }
 

@@ -52,6 +52,35 @@ int main(void)
     n = dec_uart(a, N, 100, 0, 160, 8, 2, o, 32);
     CHECK(n == 1 && (o[0].flags & DEC_PE));
 
+    /* idle glitch shorter than half a bit is not a start bit */
+    uart_wave(m, 3, 12, 0, 0);
+    a[20] = 20; a[21] = 20; a[22] = 20;
+    n = dec_uart(a, N, 100, 0, 12 * 16, 8, 0, o, 32);
+    CHECK(n == 3);
+    /* break: line low for 3 frames between two bytes, then the next byte */
+    {
+        int spb = 12, z;
+        uart_wave(m, 2, spb, 0, 0);          /* 'H' 'i' end at p */
+        for (z = 40 + 2 * spb * 11; z < 40 + 2 * spb * 11 + 3 * spb * 10; z++) a[z] = 20;
+        n = dec_uart(a, N, 100, 0, spb * 16, 8, 0, o, 32);
+        CHECK(n == 3);
+        if (n == 3) {
+            CHECK(o[2].data == 0 && o[2].flags == (DEC_FE | DEC_BRK));
+            CHECK(o[0].flags == 0 && o[1].flags == 0);
+        }
+    }
+    /* a line still held low at the end of the buffer is not a break */
+    uart_wave(m, 2, 12, 0, 0);
+    for (int z = 40 + 2 * 12 * 11; z < N; z++) a[z] = 20;
+    n = dec_uart(a, N, 100, 0, 12 * 16, 8, 0, o, 32);
+    CHECK(n == 2);
+    /* a byte with a bad stop bit is still dropped, not a break */
+    uart_wave(m, 1, 12, 0, 0);
+    for (int z = 40 + 9 * 12; z < 40 + 11 * 12; z++) a[z] = 20;
+    n = dec_uart(a, N, 100, 0, 12 * 16, 8, 0, o, 32);
+    for (i = 0; i < n; i++)
+        CHECK(!(o[i].flags & DEC_BRK) && o[i].data != 0x48);
+
     /* i2c: start, 0x50 W, ack, 0xA5, ack, stop */
     {
         int p = 10, k, bits[40], nb = 0;
