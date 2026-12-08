@@ -76,3 +76,7 @@ Default capture depth: `DEPTH_IDX=3` (8K) is the default. `prepare.py` writes a 
 Auto depth: entering the FFT mode sets Depth to 4K, leaving it sets 8K. Other mode changes leave Depth alone. Nothing changes while the scope is stopped. The Window position is reset by the same rule as the stock Depth menu.
 
 RAM: the 1.37 build has 8 bytes of RAM left, so the readout buffers are `COLS 40` and `NITEM 12`. The decoder shows at most 12 frames. Checked only in the emulator (boot, popup render, cycling all modes), not on a DS202.
+
+Host test of the .SR writer (srsave.c), run from `gcc/test`; it writes `/tmp/t.sr` and checks the zip and the sample values:
+
+    gcc -std=gnu11 -D_DEFAULT_SOURCE -Istubs_sr ../src/srsave.c host_sr.c -o hsr && ./hsr 3 && python3 test_sr.py 8192

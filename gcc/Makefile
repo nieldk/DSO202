@@ -27,6 +27,12 @@ READOUT ?= 1
 ifeq ($(READOUT),1)
 RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c) $(abspath src/about.c) $(abspath src/product.c) $(abspath src/smooth.c)
 WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process -Wl,--wrap=Open_Bmp -Wl,--wrap=Product_Pop -Wl,--wrap=List_Pop
+# SRSAVE=0 keeps the stock .CSV save instead of the PulseView .SR file
+SRSAVE ?= 1
+ifeq ($(SRSAVE),1)
+RO_C += $(abspath src/srsave.c)
+WRAP += -Wl,--wrap=Save_Csv
+endif
 # QUIET=0 keeps the key click beep
 QUIET ?= 1
 ifeq ($(QUIET),1)
@@ -65,7 +71,7 @@ $(GEN)/.src: FORCE
 FORCE:
 $(GEN)/.stamp: $(GEN)/.src
 	mkdir -p $(GEN)
-	FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) FAST20=$(FAST20) STYLE=$(STYLE) python3 -I scripts/prepare.py $(SRC) $(GEN)
+	FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) FAST20=$(FAST20) STYLE=$(STYLE) SRSAVE=$(SRSAVE) python3 -I scripts/prepare.py $(SRC) $(GEN)
 	touch $@
 $(GEN)/%.o: $(GEN)/%.S $(GEN)/.stamp
 	$(CC) $(ARCH) -c $< -o $@

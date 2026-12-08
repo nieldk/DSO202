@@ -5,6 +5,31 @@
 #include "Draw.h"
 
 extern u8 APP_VERSION[];
+extern u32 _ebss, _estack;
+
+/* Fill the unused stack area once; the About screen reports how much of it
+   the stock code and the decoders have touched since. */
+void stack_paint(void)
+{
+    static u8 done;
+    u32 *p = &_ebss, *sp;
+
+    if (done)
+        return;
+    done = 1;
+    __asm volatile("mov %0, sp" : "=r"(sp));
+    for (; p < sp - 16; p++)
+        *p = 0xA5A5A5A5;
+}
+
+static u16 stack_peak(void)
+{
+    u32 *p = &_ebss;
+
+    while (p < &_estack && *p == 0xA5A5A5A5)
+        p++;
+    return (u8 *)&_estack - (u8 *)p;
+}
 
 #define X0 7                  /* wave window: x 7..260, y 20..222 */
 #define W 254
@@ -43,6 +68,19 @@ u8 __wrap_Open_Bmp(u8 n)
     line(110, GRY, "sec1.dk");
     line(80, GRN, "Decoders: UART I2C SPI FFT");
     line(64, GRY, "PWR key: next decoder");
+    {
+        u8 b[32] = "Stack peak ", n = 11, t[5], k = 0;
+        u16 v = stack_peak(), tot = (u8 *)&_estack - (u8 *)&_ebss;
+
+        do { t[k++] = '0' + v % 10; v /= 10; } while (v);
+        while (k) b[n++] = t[--k];
+        b[n++] = '/';
+        v = tot;
+        do { t[k++] = '0' + v % 10; v /= 10; } while (v);
+        while (k) b[n++] = t[--k];
+        b[n] = 0;
+        line(48, GRY, b);
+    }
     line(30, GRY, "M key: close");
     return 0;
 }

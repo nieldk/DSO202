@@ -13,6 +13,7 @@ u8 PopType; u16 KeyIn; u8 StdBy_Flag; u8 About_Flag;
 void prod_idle(void) {}
 void smooth_capture(void) {}
 void smooth_reset(void) {}
+void stack_paint(void) {}
 static struct dma d; struct dma *DMA_CH_A = &d;
 uint16_t Smpl[2 * 8192];
 void SetColor(u16 b, u16 f) { (void)b; (void)f; }

@@ -33,6 +33,7 @@ extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
 extern u16 Smpl[];
 extern u8 About_Flag;
 extern void smooth_capture(void);
+extern void stack_paint(void);
 extern void smooth_reset(void);
 extern void prod_idle(void);
 extern volatile u32 SysCnt;   /* ms, wraps at 1000 */
@@ -588,6 +589,7 @@ void __wrap_Keys_Detect(void)
     static u16 prev;
 
     __real_Keys_Detect();
+    stack_paint();
     prod_idle();
     if (About_Flag) {            /* About screen owns the display */
         prev = KeyIn;

@@ -179,6 +179,11 @@ if style:
     assert k == 1, "menu row colors not found in Menu.c (%d)" % k
     m, k = re.subn(r'Pop_STR\(Px,Py,INV, " No "\)', 'Pop_STR6x8(Px,Py,INV, " No ")', m)
     assert k == 1, "No label not found in Menu.c (%d)" % k
+# SRSAVE=1: the .CSV save entry writes a PulseView .SR file (same label width)
+if os.environ.get("SRSAVE", "1") == "1":
+    for a, b in (('"Save File  .CSV"', '"Save File  .SR "'), ('"Save   .CSV "', '"Save   .SR  "')):
+        assert m.count(a) == 1, "label %s not found in Menu.c" % a
+        m = m.replace(a, b)
 open(os.path.join(out, "Menu.c"), "w", encoding="latin1").write(m)
 
 # Experimental FAST20=1: sample timer for 20 us/div at PSC 2 (2.48 MHz) instead
