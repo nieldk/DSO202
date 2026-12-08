@@ -29,7 +29,7 @@ Needs arm-none-eabi-gcc, binutils, make and python3.
 
 Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
 After a `git pull` or a change to `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated. A change of `SRC` is detected by the Makefile.
-Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 8 bytes are free. A link error about RAM overflow means the app no longer fits.
+Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 40 bytes are free. A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
 
 Build options (`make VAR=value`):
@@ -85,6 +85,7 @@ Wiring and behaviour
 - UART: signal on channel A. The baud rate is measured from the shortest pulse and shown, snapped to a standard rate within 3%. It is shown only for timebases of 10 uS/div and slower, where the sample rate is real. The rate comes from the stock timer tables, 144 MHz / (PSC x ARR), which match the 25 pixels per division scale. A `*` after a byte marks a parity error, a `!` marks a break (`00`: line held active for more than a frame and then released). A start bit that is not still active at its centre is ignored, so a short glitch on the idle line gives no byte.
 - I2C: channel A = SCL, channel B = SDA. Shows `S`, `P`, bytes, `R` or `W` after the address, `!` for NACK.
 - SPI: channel A = clock, channel B = data.
+- About: the stock About menu entry showed `ABOUT_F.BMP` from the USB disk, or an error popup if the file was missing. It now draws a text screen from the app (`gcc/src/about.c`, linked in with `--wrap=Open_Bmp`): name, Phreakbyte edition, app version and build date, repository, decoders. The file on the disk is no longer read. A `READOUT=0` build keeps the stock behaviour.
 - FFT: channel A, 512 points from the start of the capture, Hann window. Shows the three strongest peaks, for example `FFT 512 19.53k`, with interpolation between bins (error under 0.1 bin in the host test). It needs a capture depth of 4K or less (selecting the FFT mode switches Depth to 4K, leaving it switches back to 8K, unless the scope is stopped) and a timebase from 10 uS/div to 5 mS/div. The workspace is the unused upper half of channel A in `Smpl`, so it costs no extra RAM.
 - Each channel's threshold is the middle of its min and max. The signal needs at least 48 counts peak to peak (idle noise measures 8 to 15).
 - The depth defaults to 8K. Entering the FFT mode sets 4K and leaving it sets 8K again. Other mode changes keep the depth, and nothing changes while the scope is stopped.

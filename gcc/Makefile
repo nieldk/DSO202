@@ -23,8 +23,8 @@ CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sr
   -I$(SRC)/Libraries/STM32_USB-FS-Device_Driver/inc
 READOUT ?= 1
 ifeq ($(READOUT),1)
-RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c)
-WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process
+RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c) $(abspath src/about.c)
+WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process -Wl,--wrap=Open_Bmp
 # QUIET=0 keeps the key click beep
 QUIET ?= 1
 ifeq ($(QUIET),1)
