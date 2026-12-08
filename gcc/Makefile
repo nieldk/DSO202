@@ -6,6 +6,8 @@ $(error set SRC to the DS202_APP_1.28 directory)
 endif
 endif
 POPUP ?= 1
+# Default capture depth index: 0=1K 1=2K 2=4K 3=8K
+DEPTH_IDX ?= 3
 # RUNS=1 shows the first run lengths next to the baud
 RUNS ?= 1
 GEN := build/gen
@@ -38,7 +40,7 @@ CFLAGS += -DTRACE_BUILD
 RO_C += $(abspath src/trace.c)
 WRAP += $(foreach f,Read_CalFlag Zero_Align Save_Kpg Read_Kpg Load_Param ClrScrn Show_Title Show_Menu Update_Proc_All Update_Label Battery_Show Process __DrawWindow,-Wl,--wrap=$(f))
 endif
-APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c,$(wildcard $(SRC)/ALL/Src/*.c))
+APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c %/Menu.c,$(wildcard $(SRC)/ALL/Src/*.c)) $(GEN)/Menu.c
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
          $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c \
@@ -51,12 +53,16 @@ all: build/ds202app.elf build/ds202app.hex
 
 $(GEN)/.stamp:
 	mkdir -p $(GEN)
-	FAULT=$(FAULT) python3 -I scripts/prepare.py $(SRC) $(GEN)
+	FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) python3 -I scripts/prepare.py $(SRC) $(GEN)
 	touch $@
 $(GEN)/%.o: $(GEN)/%.S $(GEN)/.stamp
 	$(CC) $(ARCH) -c $< -o $@
-$(GEN)/Display.S $(GEN)/startup.S $(GEN)/dfu_bios.S: $(GEN)/.stamp
+$(GEN)/Display.S $(GEN)/startup.S $(GEN)/dfu_bios.S $(GEN)/Menu.c: $(GEN)/.stamp
 build/%.o: %.c $(GEN)/.stamp
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+# Menu.c is generated (depth default), so the stock copy must not be used
+build/Menu.o: $(GEN)/Menu.c $(GEN)/.stamp
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
 build/ds202app.elf: $(OBJS) $(ASMS) ds202.ld

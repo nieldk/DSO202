@@ -158,3 +158,12 @@ open(os.path.join(out, "Display.S"), "w", encoding="utf-8").write(
 open(os.path.join(out, "startup.S"), "w").write(gen_startup(read(os.path.join(s, "Startup.s"))))
 open(os.path.join(out, "dfu_bios.S"), "w").write(gen_bios(read(os.path.join(s, "DFU_Bios.s"))))
 mkshim(os.path.join(out, "inc_shim"))
+
+# Default capture depth (index into DEPTH: 0..3 = 1K..8K). The stock default
+# is 2 (4K). Menu.c is copied with the default changed in both value tables.
+d = os.environ.get("DEPTH_IDX", "3")
+m = read(os.path.join(s, "Menu.c"))
+m, k = re.subn(r"(\n\s*0,\s+)2(,\s+0,\s+0,\s+//\s*Win\s+POSI\s*\|DEPTH\| EN\s*\n)",
+               lambda x: x.group(1) + d + x.group(2), m)
+assert k == 2, "depth default not found in Menu.c (%d)" % k
+open(os.path.join(out, "Menu.c"), "w", encoding="latin1").write(m)
