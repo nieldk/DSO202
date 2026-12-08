@@ -78,7 +78,6 @@ Copy mode is tested only against a temporary directory with a simulated rename. 
 
 The stock firmware downloads from www.minidso.com. Keep the stock package so you can restore it the same way.
 
-Not confirmed: whether the loader needs the `DS202APP` filename, and whether it accepts an image built this way. The build is linked for the APP1 slot at 0x08008000 like the stock image, and has never been run on a DS202.
 
 ## Use the protocol readout
 
