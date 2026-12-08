@@ -37,6 +37,18 @@ Source: DS202 User Manual V1.0, chapter 8 "Firmware upgrades". The loader is in 
 3. Copy the `.hex` file to the root of that disk. Use `gcc/build/ds202app.hex`. The manual's example is named `DS202APP.hex`, so copy it under that name.
 4. When the extension changes from `hex` to `rdy`, restart the DS202. The upgrade is finished.
 
+### Script
+
+`tools/ds202flash.py` does steps 2 to 4. It checks that the hex is valid and inside the APP area (0x08008000 to 0x0803FFFF), finds the DFU disk, copies the file as `DS202APP.HEX` and waits for the `.RDY` rename.
+
+    python3 tools/ds202flash.py gcc/build/ds202app.hex
+    python3 tools/ds202flash.py gcc/build/ds202app.hex --disk /run/media/$USER/DFU_V3_40_D
+    python3 tools/ds202flash.py --list
+
+The disk must be mounted. There is also `--raw /dev/sdX` (or `D:` on Windows), which writes the FAT12 sectors directly like the LA104 `dfuload`. It needs root or Administrator and is only for when copying fails.
+
+Tested only against a temporary directory with a simulated rename and a synthetic FAT12 image. Not tested on a DS202, and the real DFU disk geometry is not confirmed. `--raw` refuses to write if the boot sector or the `DFU V` label do not match.
+
 The stock firmware downloads from www.minidso.com. Keep the stock package so you can restore it the same way.
 
 Not confirmed: whether the loader needs the `DS202APP` filename, and whether it accepts an image built this way. The build is linked for the APP1 slot at 0x08008000 like the stock image, and has never been run on a DS202.
