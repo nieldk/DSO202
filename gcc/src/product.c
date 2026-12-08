@@ -7,6 +7,7 @@
 #include "BIOS.h"
 
 extern u8 About_Flag;
+extern u32 Info(u8 Item);      /* I2C.c, not in a header */
 
 #define X0   7                /* wave window: x 7..260, y 20..222 */
 #define W    254
