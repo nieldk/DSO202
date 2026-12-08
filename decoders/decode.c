@@ -48,32 +48,6 @@ uint16_t dec_autobit(const uint16_t *s, uint16_t n, uint16_t thr)
     return spb;
 }
 
-/* A capture that starts inside a frame misframes the bits before the first
-   real idle. Start at the first idle of at least `bits` bit times, but only
-   if it begins within DEC_LEAD_FRAMES frames; otherwise keep the whole buffer. */
-#ifndef DEC_LEAD_FRAMES
-#define DEC_LEAD_FRAMES 3   /* 0 turns the rule off */
-#endif
-static uint16_t lead_skip(const uint16_t *s, uint16_t n, uint16_t thr,
-                          uint8_t inv, uint16_t spb16, uint8_t bits)
-{
-    uint32_t need = (uint32_t)spb16 * bits / 16;
-    uint32_t lim = need * DEC_LEAD_FRAMES;
-    uint32_t i, st = 0;
-    uint8_t idle;
-
-    for (i = 0; i < n && i <= lim + need; i++) {
-        idle = (s[i] > thr) ^ inv;
-        if (!idle) {
-            st = i + 1;
-            continue;
-        }
-        if (i + 1 - st >= need)
-            return st + 1 < n ? st + 1 : 1;
-    }
-    return 1;
-}
-
 uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
                   uint16_t spb16, uint8_t nbits, uint8_t parity,
                   dec_item_t *out, uint16_t max)
@@ -84,7 +58,6 @@ uint16_t dec_uart(const uint16_t *s, uint16_t n, uint16_t thr, uint8_t inv,
 
     if (!spb16 || nbits < 5 || nbits > 9)
         return 0;
-    i = lead_skip(s, n, thr, inv, spb16, nbits + extra + 1);
     while (i < n && cnt < max) {
         uint8_t prev = (s[i - 1] > thr) ^ inv, cur = (s[i] > thr) ^ inv;
         uint16_t b, w = 0;
