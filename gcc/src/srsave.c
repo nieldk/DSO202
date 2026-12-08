@@ -265,7 +265,18 @@ static u8 save(s16 no)
     return OK;
 }
 
+void __USB_Port(u8 NewState);
+
 u8 __wrap_Save_Csv(s16 FileNo)
 {
-    return save(FileNo);
+    u8 r;
+
+#ifdef USBSAVE_ON
+    __USB_Port(DISABLE);
+#endif
+    r = save(FileNo);
+#ifdef USBSAVE_ON
+    __USB_Port(ENABLE);
+#endif
+    return r;
 }

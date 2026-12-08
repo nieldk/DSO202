@@ -33,6 +33,17 @@ ifeq ($(SRSAVE),1)
 RO_C += $(abspath src/srsave.c)
 WRAP += -Wl,--wrap=Save_Csv
 endif
+# USBSAVE=0 leaves the USB port connected while parameters, DAT, BUF and CSV/SR are saved
+USBSAVE ?= 1
+ifeq ($(USBSAVE),1)
+RO_C += $(abspath src/usbsave.c)
+WRAP += -Wl,--wrap=Save_Param -Wl,--wrap=Save_One_Param -Wl,--wrap=Save_Dat -Wl,--wrap=Save_Buf
+ifneq ($(SRSAVE),1)
+WRAP += -Wl,--wrap=Save_Csv
+else
+CFLAGS += -DSRSAVE_ON -DUSBSAVE_ON
+endif
+endif
 # QUIET=0 keeps the key click beep
 QUIET ?= 1
 ifeq ($(QUIET),1)
