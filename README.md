@@ -26,7 +26,7 @@ Needs arm-none-eabi-gcc, binutils, make and python3.
 `SRC` is the stock APP 1.37 source: the Miniware release, kept at `nieldk/DS202-APP-1.37` (use the repo root). APP 1.28 is no longer supported.
 
 Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
-After a `git pull`, a change to `scripts/prepare.py` or a change of `SRC`, run `make clean` first so `build/gen` is regenerated.
+After a `git pull` or a change to `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated. A change of `SRC` is detected by the Makefile.
 Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 8 bytes are free. A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
 

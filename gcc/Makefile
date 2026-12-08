@@ -51,7 +51,12 @@ vpath %.c $(dir $(APP_C) $(LIB_C))
 
 all: build/ds202app.elf build/ds202app.hex
 
-$(GEN)/.stamp:
+# regenerate build/gen when SRC changes
+$(GEN)/.src: FORCE
+	@mkdir -p $(GEN)
+	@echo '$(SRC)' | cmp -s - $@ || { rm -f $(GEN)/.stamp; echo '$(SRC)' > $@; }
+FORCE:
+$(GEN)/.stamp: $(GEN)/.src
 	mkdir -p $(GEN)
 	FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) python3 -I scripts/prepare.py $(SRC) $(GEN)
 	touch $@
@@ -74,4 +79,4 @@ build/ds202app.hex: build/ds202app.elf
 	arm-none-eabi-objcopy -O ihex $< $@
 clean:
 	rm -rf build
-.PHONY: all clean
+.PHONY: all clean FORCE
