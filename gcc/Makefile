@@ -67,7 +67,7 @@ all: build/ds202app.elf build/ds202app.hex
 # regenerate build/gen when SRC changes
 $(GEN)/.src: FORCE
 	@mkdir -p $(GEN)
-	@echo '$(SRC)' | cmp -s - $@ || { rm -f $(GEN)/.stamp; echo '$(SRC)' > $@; }
+	@echo '$(SRC) $(FAULT) $(DEPTH_IDX) $(FAST20) $(STYLE) $(SRSAVE) '$$(cksum < scripts/prepare.py) | cmp -s - $@ || { rm -f $(GEN)/.stamp; echo '$(SRC) $(FAULT) $(DEPTH_IDX) $(FAST20) $(STYLE) $(SRSAVE) '$$(cksum < scripts/prepare.py) > $@; }
 FORCE:
 $(GEN)/.stamp: $(GEN)/.src
 	mkdir -p $(GEN)

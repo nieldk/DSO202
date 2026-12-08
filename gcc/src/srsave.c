@@ -17,6 +17,7 @@ void Make_Filename(s16 FileNum, u8 *FileName);
 void PrintClk(u16 x0, u16 y0, u8 Phase);
 
 extern u8 DiskBuf[];
+extern void smooth_capture(void);
 extern uc16 PSC[], ARR[];
 extern s16 *KgA, *KgB;
 extern u8 KindA, KindB, GainA, GainB;
@@ -67,13 +68,13 @@ static u32 crcb(u32 c, u8 b)
     return (c >> 4) ^ crctab[c & 15];
 }
 
-static u8 local(const char *name, u32 crc, u32 len)
+static u8 local(const char *name, u8 fl8, u32 crc, u32 len)
 {
     u8 e = 0;
 
     e |= le(0x04034B50, 4);
     e |= le(10, 2);
-    e |= le(0, 2);
+    e |= le(fl8, 2);             /* 8: crc and sizes follow the data */
     e |= le(0, 2);               /* stored */
     e |= le(0, 2);
     e |= le(0x21, 2);            /* 1980-01-01 */
@@ -87,14 +88,14 @@ static u8 local(const char *name, u32 crc, u32 len)
     return e;
 }
 
-static u8 central(const char *name, u32 crc, u32 len, u32 at)
+static u8 central(const char *name, u8 fl8, u32 crc, u32 len, u32 at)
 {
     u8 e = 0;
 
     e |= le(0x02014B50, 4);
     e |= le(20, 2);
     e |= le(10, 2);
-    e |= le(0, 2);
+    e |= le(fl8, 2);
     e |= le(0, 2);
     e |= le(0, 2);
     e |= le(0x21, 2);
@@ -197,19 +198,6 @@ static u8 save(s16 no)
     rate = 144000000UL / ((u32)PSC[tb] * ARR[tb]);   /* as dec_ui.c */
     dlen = (u32)n * 4;
 
-    for (ch = 0; ch < 2; ch++) {
-        c = 0xFFFFFFFF;
-        for (i = 0; i < n; i++) {
-            u32 f = volts(s[ch], i, k[ch], mv[ch]);
-
-            c = crcb(c, f);
-            c = crcb(c, f >> 8);
-            c = crcb(c, f >> 16);
-            c = crcb(c, f >> 24);
-        }
-        crc[ch] = ~c;
-    }
-
     Make_Filename(no, name);
     memset(DiskBuf, 0, 4096);
     if (OpenFileWr(DiskBuf, name, cl, da) != OK)
@@ -218,24 +206,38 @@ static u8 save(s16 no)
     fcl = cl;
     off = 0;
 
+    smooth_capture();            /* a capture that just finished is smoothed first */
     at[0] = off;
-    e |= local("version", 0x1AD5BE0D, 1);       /* CRC of "2" */
+    e |= local("version", 0, 0x1AD5BE0D, 1);   /* CRC of "2" */
     e |= put('2');
     meta(0, rate, &mcrc, &mlen);
     at[1] = off;
-    e |= local("metadata", mcrc, mlen);
+    e |= local("metadata", 0, mcrc, mlen);
     e |= meta(1, rate, &mcrc, &mlen);
     for (ch = 0; ch < 2 && !e; ch++) {
         at[2 + ch] = off;
-        e |= local(ch ? "analog-1-2-1" : "analog-1-1-1", crc[ch], dlen);
-        for (i = 0; i < n && !e; i++)
-            e |= le(volts(s[ch], i, k[ch], mv[ch]), 4);
+        e |= local(ch ? "analog-1-2-1" : "analog-1-1-1", 8, 0, 0);
+        c = 0xFFFFFFFF;          /* crc of the bytes as written */
+        for (i = 0; i < n && !e; i++) {
+            u32 f = volts(s[ch], i, k[ch], mv[ch]);
+
+            c = crcb(c, f);
+            c = crcb(c, f >> 8);
+            c = crcb(c, f >> 16);
+            c = crcb(c, f >> 24);
+            e |= le(f, 4);
+        }
+        crc[ch] = ~c;
+        e |= le(0x08074B50, 4);  /* data descriptor */
+        e |= le(crc[ch], 4);
+        e |= le(dlen, 4);
+        e |= le(dlen, 4);
     }
     cd = off;
-    e |= central("version", 0x1AD5BE0D, 1, at[0]);
-    e |= central("metadata", mcrc, mlen, at[1]);
-    e |= central("analog-1-1-1", crc[0], dlen, at[2]);
-    e |= central("analog-1-2-1", crc[1], dlen, at[3]);
+    e |= central("version", 0, 0x1AD5BE0D, 1, at[0]);
+    e |= central("metadata", 0, mcrc, mlen, at[1]);
+    e |= central("analog-1-1-1", 8, crc[0], dlen, at[2]);
+    e |= central("analog-1-2-1", 8, crc[1], dlen, at[3]);
     i = off - cd;
     e |= le(0x06054B50, 4);
     e |= le(0, 2);

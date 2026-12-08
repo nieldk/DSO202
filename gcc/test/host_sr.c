@@ -17,6 +17,7 @@ s16 *KgA = &kg[0], *KgB = &kg[2];
 u8 KindA, KindB, GainA, GainB;
 uc8 GK[] = { 1, 2, 5, 10, 20, 1, 2, 4, 10, 20 };
 u8 __wrap_Save_Csv(s16);
+void smooth_capture(void) {}
 
 static FILE *f;
 static u32 tot;
