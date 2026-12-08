@@ -61,9 +61,9 @@ Miniware's own 1.32 and later releases ask for the disk to be formatted after th
     python3 tools/ds202flash.py gcc/build/ds202app.hex --disk /run/media/$USER/DFU_V3_40_D
     python3 tools/ds202flash.py --list
 
-The disk must be mounted. There is also `--raw /dev/sdX` (or `D:` on Windows), which writes the FAT12 sectors directly like the LA104 `dfuload`. It needs root or Administrator and is only for when copying fails.
+The disk must be mounted. There is also `--raw /dev/sdX` (or `D:` on Windows), which writes the FAT12 sectors directly like the LA104 `dfuload`. On Windows it works on a DS202 with DFU V3_60_D (`py tools/ds202flash.py gcc/build/ds202app.hex --raw D:`). Copy mode on the same unit ended with the disk disconnecting and no confirmation. Raw mode needs root on Linux.
 
-Tested only against a temporary directory with a simulated rename and a synthetic FAT12 image. Not tested on a DS202, and the real DFU disk geometry is not confirmed. `--raw` refuses to write if the boot sector or the `DFU V` label do not match.
+Copy mode is tested only against a temporary directory with a simulated rename. `--raw` is confirmed on one DS202 (Windows, DFU V3_60_D) and checks the geometry first: it refuses to write if the boot sector or the `DFU V` label do not match.
 
 The stock firmware downloads from www.minidso.com. Keep the stock package so you can restore it the same way.
 
