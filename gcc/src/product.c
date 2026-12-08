@@ -110,10 +110,12 @@ void __wrap_Product_Pop(u8 *Str, u16 X, u16 Y, u16 H, u16 Wd)
     (void)Str; (void)X; (void)Y; (void)H; (void)Wd;
     if (About_Flag) {                           /* M key again: close */
         About_Flag = 0;
+        ClosePop();                             /* stock popup close: hide the popup layer */
         Label_Flag |= UPD;
         Update_Label();
         return;
     }
+    ClosePop();
     About_Flag = 1;
     page();
 }
