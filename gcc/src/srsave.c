@@ -3,6 +3,7 @@
    stored without compression. Linked in through --wrap=Save_Csv. */
 #include <string.h>
 #include "Version.h"
+#include "BIOS.h"
 #include "Menu.h"
 #include "Process.h"
 
@@ -273,6 +274,7 @@ u8 __wrap_Save_Csv(s16 FileNo)
 
 #ifdef USBSAVE_ON
     __USB_Port(DISABLE);
+    __Ctrl(DELAYmS, 200);
 #endif
     r = save(FileNo);
 #ifdef USBSAVE_ON

@@ -35,9 +35,14 @@ WRAP += -Wl,--wrap=Save_Csv
 endif
 # USBSAVE=0 leaves the USB port connected while parameters, DAT, BUF and CSV/SR are saved
 USBSAVE ?= 1
+# KEEPPAR=0 lets the first boot after flashing reset the saved settings (stock)
+KEEPPAR ?= 1
 ifeq ($(USBSAVE),1)
+ifeq ($(KEEPPAR),1)
+CFLAGS += -DKEEPPAR_ON
+endif
 RO_C += $(abspath src/usbsave.c)
-WRAP += -Wl,--wrap=Save_Param -Wl,--wrap=Save_One_Param -Wl,--wrap=Save_Dat -Wl,--wrap=Save_Buf
+WRAP += -Wl,--wrap=Save_Param -Wl,--wrap=Load_Param -Wl,--wrap=Save_One_Param -Wl,--wrap=Save_Dat -Wl,--wrap=Save_Buf
 ifneq ($(SRSAVE),1)
 WRAP += -Wl,--wrap=Save_Csv
 else
