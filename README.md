@@ -2,7 +2,7 @@
 
 Wildcat-style features for the Miniware DS202 (STM32F303VC), built from the stock DS202 APP 1.37 source with a GCC toolchain.
 
-<img width="320" height="240" alt="image" src="https://github.com/user-attachments/assets/28578c67-9834-4993-9d3b-f41ded38504c" />
+![IMG_000.BMP](https://github.com/user-attachments/files/36039757/IMG_000.BMP)
 
 Status: the UART readout has been used on a DS202 (9600 to 230400 baud decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build runs on a DS202: the short PWR press (decoder presets) and the About screen are confirmed.
 
