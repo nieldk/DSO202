@@ -1,10 +1,10 @@
-# GCC build of the stock DS202 APP 1.28
+# GCC build of the stock DS202 APP 1.37
 
 Builds the upstream IAR project with arm-none-eabi-gcc. No upstream source is stored here.
 
 Usage
 - Check out xjtuecho/MiniDSO locally.
-- make SRC=/path/to/MiniDSO/DS202/DS202_APP_1.28
+- make SRC=/path/to/DS202-APP-1.37
 
 What it does
 - scripts/prepare.py converts Display.s, Startup.s and DFU_Bios.s to GNU syntax and builds a case-insensitive header shim.
@@ -74,5 +74,4 @@ Default capture depth: `DEPTH_IDX=3` (8K) is the default. `prepare.py` writes a 
 
 Auto depth: entering the FFT mode sets Depth to 4K, leaving it sets 8K. Other mode changes leave Depth alone. Nothing changes while the scope is stopped. The Window position is reset by the same rule as the stock Depth menu.
 
-APP 1.37: the Makefile also builds the Miniware 1.37 source (https://github.com/nieldk/DS202-APP-1.37): `make SRC=/path/to/DS202-APP-1.37`. It handles both library layouts. 1.37 uses about 70 bytes more RAM than 1.28, so the readout buffers are `COLS 40` and `NITEM 12` and 8 bytes of RAM are left in the 1.37 build. The decoder shows at most 12 frames. Checked only in the emulator (boot, popup render, cycling all modes), not on a DS202.
-
+RAM: the 1.37 build has 8 bytes of RAM left, so the readout buffers are `COLS 40` and `NITEM 12`. The decoder shows at most 12 frames. Checked only in the emulator (boot, popup render, cycling all modes), not on a DS202.

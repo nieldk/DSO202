@@ -1,8 +1,8 @@
-# GCC build of the stock DS202 APP 1.28 (arm-none-eabi-gcc)
-# SRC: local checkout of xjtuecho/MiniDSO, directory DS202/DS202_APP_1.28
+# GCC build of the stock DS202 APP 1.37 (arm-none-eabi-gcc)
+# SRC: local checkout of nieldk/DS202-APP-1.37
 ifneq ($(MAKECMDGOALS),clean)
 ifndef SRC
-$(error set SRC to the DS202_APP_1.28 directory)
+$(error set SRC to the DS202-APP-1.37 directory)
 endif
 endif
 POPUP ?= 1
@@ -43,7 +43,7 @@ endif
 APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c %/Menu.c,$(wildcard $(SRC)/ALL/Src/*.c)) $(GEN)/Menu.c
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
-         $(firstword $(wildcard $(SRC)/Libraries/CMSIS/Device/system_stm32f30x.c $(SRC)/Libraries/CMSIS/Device/STM32F30x/Source/system_stm32f30x.c)) \
+         $(SRC)/Libraries/CMSIS/Device/STM32F30x/Source/system_stm32f30x.c \
          $(RO_C)
 OBJS := $(patsubst %.c,build/%.o,$(notdir $(APP_C) $(LIB_C)))
 ASMS := $(GEN)/Display.o $(GEN)/startup.o $(GEN)/dfu_bios.o

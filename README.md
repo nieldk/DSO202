@@ -1,14 +1,14 @@
 # DSO202
 
-Wildcat-style features for the Miniware DS202 (STM32F303VC), built from the stock DS202 APP source, 1.28 or 1.37, with a GCC toolchain.
+Wildcat-style features for the Miniware DS202 (STM32F303VC), built from the stock DS202 APP 1.37 source with a GCC toolchain.
 
-Status: the UART readout has been used on a DS202 (9600 baud and higher decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build has only been run in the emulator.
+Status: the UART readout has been used on a DS202 (9600 baud and higher decoded). I2C, SPI and FFT have only passed host tests and the emulator. The 1.37 build has not been tried on a DS202 yet, only in the emulator.
 
 ## What is here
 
 | Path | Content |
 |---|---|
-| `gcc/` | GCC build of the stock APP (1.28 or 1.37), plus the protocol readout (`gcc/src/dec_ui.c`) |
+| `gcc/` | GCC build of the stock APP 1.37, plus the protocol readout (`gcc/src/dec_ui.c`) |
 | `tools/ds202flash.py` | Flash script for the DFU disk |
 | `decoders/` | Hardware-free UART, I2C and SPI decoders with host tests |
 | `docs/wildcat-port-map.md` | Wildcat feature to source map, flash and RAM measurements |
@@ -23,14 +23,11 @@ Needs arm-none-eabi-gcc, binutils, make and python3.
     cd DSO202/gcc
     make SRC=/path/to/stock/source
 
-`SRC` is a stock source tree, either of:
-
-- APP 1.28: `xjtuecho/MiniDSO`, directory `DS202/DS202_APP_1.28`
-- APP 1.37: the Miniware release, kept at `nieldk/DS202-APP-1.37` (use the repo root)
+`SRC` is the stock APP 1.37 source: the Miniware release, kept at `nieldk/DS202-APP-1.37` (use the repo root). APP 1.28 is no longer supported.
 
 Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
 After a `git pull`, a change to `scripts/prepare.py` or a change of `SRC`, run `make clean` first so `build/gen` is regenerated.
-Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: about 80 bytes are free with 1.28 and 8 with 1.37. A link error about RAM overflow means the app no longer fits.
+Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 8 bytes are free. A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
 
 Build options (`make VAR=value`):
@@ -54,7 +51,7 @@ Source: DS202 User Manual V1.0, chapter 8 "Firmware upgrades". The loader is in 
 3. Copy the `.hex` file to the root of that disk, or run the script below. Use `gcc/build/ds202app.hex`. The manual's example is named `DS202APP.hex`, so copy it under that name.
 4. When the extension changes from `hex` to `rdy`, restart the DS202. The upgrade is finished.
 
-A 1.37 build has not been tried on a DS202. Miniware's own 1.32 and later releases ask for the disk to be formatted after the upgrade (forum note, not checked here), so keep the stock package to restore.
+Miniware's own 1.32 and later releases ask for the disk to be formatted after the upgrade (forum note, not checked here), so keep the stock package to restore.
 
 ### Script
 
@@ -110,7 +107,7 @@ All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulate
 
 ## Known limits
 
-- Unverified on hardware: I2C, SPI and FFT readouts, and the whole 1.37 build.
+- Unverified on hardware: I2C, SPI and FFT readouts, and the 1.37 build as a whole.
 - An extra byte can show before the first decoded UART text (for example `F5` before `LA104UART`). Not fixed.
 - UART at 460800 baud and above is not decodable (the real sample rate tops out at 1.25 MHz).
 - RAM is tight: see the Build section.
@@ -120,7 +117,6 @@ All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulate
 
 ## Reference trees
 
-- DS202 stock app source 1.28: xjtuecho/MiniDSO, DS202/DS202_APP_1.28
 - DS202 stock app source 1.37: Miniware forum release, imported at nieldk/DS202-APP-1.37
 - Wildcat DS203 firmware: MotoMaxis/DS203-DSOQuad, WildcatV6.5
 

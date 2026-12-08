@@ -59,7 +59,7 @@ Not located: persistence mode. I did not find it by function name, so it is unma
 - STM32F303VC per ST: up to 40KB SRAM plus 8KB CCM.
 - Stock DS202 app measurements are in section 3a.
 
-## 3a. Stock DS202 APP 1.28 measurements (from the prebuilt ALL.out and DS202APP.hex)
+## 3a. Stock DS202 APP 1.28 measurements (historical, the project now builds 1.37) (from the prebuilt ALL.out and DS202APP.hex)
 
 Flash
 - Image: 92380 bytes at 0x08008000 to 0x0801E8DC.

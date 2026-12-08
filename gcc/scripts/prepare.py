@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate GCC inputs from a local checkout of the DS202 APP 1.28 tree.
+"""Generate GCC inputs from a local checkout of the DS202 APP 1.37 tree.
 
 usage: prepare.py SRC OUT
-SRC: path to DS202/DS202_APP_1.28 (upstream checkout, not part of this repo)
+SRC: path to DS202-APP-1.37 (nieldk/DS202-APP-1.37, not part of this repo)
 OUT: output directory for generated files
 """
 import os, re, sys
