@@ -28,6 +28,9 @@ Needs arm-none-eabi-gcc, binutils, make and python3.
 `SRC` is the stock APP 1.37 source: the Miniware release, kept at `nieldk/DS202-APP-1.37` (use the repo root). APP 1.28 is no longer supported.
 
 Output: `build/ds202app.elf` and `build/ds202app.hex`, linked for 0x08008000 (APP1 slot).
+The image is not limited to the 96 KB APP1 slot: it is linked from 0x08008000 up to 0x0803D000 (217,088 bytes), which takes the APP2 slot as well. The current build ends at 0x0802242F, so 109,520 bytes of flash are free. RAM is the tighter limit. Flashing a different image over the APP2 range breaks this one.
+
+**Do not flash a stock APP2 (or any other image at 0x08020000 or above) on top of this firmware.** The loader programs whatever the hex contains and the app cannot stop it. The tail of this image, including the touch controller firmware blob that `CTP_Upgrade` writes to the touch chip, would be overwritten, and the app would run with damaged code. To get back to stock, flash the full stock APP1 hex, which rewrites the APP1 range. A boot-time image check was considered and left out. Not tested on a DS202.
 After a `git pull` or a change to `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated. A change of `SRC` is detected by the Makefile.
 Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 20 bytes are free. A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
