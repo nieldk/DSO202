@@ -4,7 +4,7 @@
   1. Hold Power for 4 s to enter DFU. A disk named "DFU V3_xx_D" appears.
   2. python3 ds202flash.py ds202app.hex
 
-Windows writes the FAT12 sectors directly (raw mode, like the LA104 dfuload).
+Windows writes the FAT12 sectors directly (raw mode).
 Linux and macOS copy the hex to the DFU disk and wait until the DS202 renames
 it from .hex to .rdy. Then restart the DS202.
 
@@ -177,7 +177,7 @@ def copy_flash(disk, src, timeout):
     return 1
 
 
-# ---- raw mode (same method as the LA104 dfuload) ----------------------------
+# ---- raw mode ----------------------------
 
 def win_lock(fd):
     import ctypes

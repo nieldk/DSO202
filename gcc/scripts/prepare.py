@@ -194,7 +194,27 @@ if os.environ.get("FAST20") == "1":
     assert k == 1, "PSC table not found in Process.c (%d)" % k
     open(os.path.join(out, "Process.c"), "w", encoding="latin1").write(m)
 
-if style:
+# SLOT=B: the stock APP2 variant (vector table 0x20000, .PA2 parameter file,
+# APP2 title). Main.c, Files.c and Draw.c are copied with the slot selected.
+slot_b = os.environ.get("SLOT", "A") == "B"
+
+
+def slot(m):
+    m, k1 = re.subn(r"defined\s*\(APP1\)", "0", m)
+    m, k2 = re.subn(r"defined\s*\(APP2\)", "1", m)
+    return m, k1, k2
+
+
+if slot_b:
+    for name, n in (("Main.c", 2), ("Files.c", 8), ("Draw.c", 1)):
+        m = read(os.path.join(s, name))
+        m, k1, k2 = slot(m)
+        assert k1 == k2 == n, "APP slot switches not found in %s (%d %d)" % (name, k1, k2)
+        if name == "Draw.c" and style:
+            m, k = re.subn(r"PopColor\(WHT,\s*DAR\)", "PopColor(DAR, WHT)", m)
+            assert k == 4, "popup colors not found in Draw.c (%d)" % k
+        open(os.path.join(out, name), "w", encoding="latin1").write(m)
+elif style:
     m = read(os.path.join(s, "Draw.c"))
     m, k = re.subn(r"PopColor\(WHT,\s*DAR\)", "PopColor(DAR, WHT)", m)
     assert k == 4, "popup colors not found in Draw.c (%d)" % k

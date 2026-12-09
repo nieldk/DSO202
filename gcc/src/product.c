@@ -1,4 +1,4 @@
-/* Product Info page in the style of the LA104 System Info. Linked in through
+/* Product Info page. Linked in through
    --wrap=Product_Pop. The page reuses the About screen handling: About_Flag
    blocks the waveform refresh and leaves the M key to close it. */
 #include "Version.h"

@@ -5,6 +5,18 @@ ifndef SRC
 $(error set SRC to the DS202-APP-1.37 directory)
 endif
 endif
+# SLOT=A: APP1 image at 0x08008000, spans into the APP2 area (build/). SLOT=B: APP2 image at 0x08020000, the stock APP2 variant with
+# settings in <serial>.PA2 (build/b/). `make` without SLOT builds both.
+SLOT ?=
+ifeq ($(SLOT),B)
+BUILD := build/b
+ROM_ORG := 0x08020000
+ROM_LEN := 0x1D000
+else
+BUILD := build
+ROM_ORG := 0x08008000
+ROM_LEN := 0x35000
+endif
 POPUP ?= 1
 # Default capture depth index: 0=1K 1=2K 2=4K 3=8K
 DEPTH_IDX ?= 3
@@ -14,12 +26,12 @@ FAST20 ?= 0
 STYLE ?= 1
 # RUNS=1 shows the first run lengths next to the baud
 RUNS ?= 1
-GEN := build/gen
+GEN := $(BUILD)/gen
 CC  := arm-none-eabi-gcc
 ARCH := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sra -ffunction-sections -fdata-sections -finput-charset=latin1 -w \
   -DPOPUP=$(POPUP) $(if $(filter 1,$(RUNS)),-DRUNS_HEAD) -DSTM32F30X -DUSE_STDPERIPH_DRIVER -I$(GEN)/inc_shim -I../decoders \
-  -I$(SRC)/ALL/Inc -I$(SRC)/ALL/Src -I$(SRC)/Libraries/CMSIS/Device/Include \
+  -iquote $(SRC)/ALL/Src -I$(SRC)/ALL/Inc -I$(SRC)/ALL/Src -I$(SRC)/Libraries/CMSIS/Device/Include \
   -I$(SRC)/Libraries/CMSIS/Device -I$(SRC)/Libraries/CMSIS/Device/STM32F30x/Include \
   -I$(SRC)/Libraries/STM32F30x_StdPeriph_Driver/inc \
   -I$(SRC)/Libraries/STM32_USB-FS-Device_Driver/inc
@@ -69,52 +81,70 @@ CFLAGS += -DTRACE_BUILD
 RO_C += $(abspath src/trace.c)
 WRAP += $(foreach f,Read_CalFlag Zero_Align Save_Kpg Read_Kpg Load_Param ClrScrn Show_Title Show_Menu Update_Proc_All Update_Label Battery_Show Process __DrawWindow,-Wl,--wrap=$(f))
 endif
-APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c %/Menu.c $(if $(filter 1,$(FAST20)),%/Process.c) $(if $(filter 1,$(STYLE)),%/Draw.c),$(wildcard $(SRC)/ALL/Src/*.c)) $(GEN)/Menu.c $(if $(filter 1,$(FAST20)),$(GEN)/Process.c) $(if $(filter 1,$(STYLE)),$(GEN)/Draw.c)
+GENDRAW := $(or $(filter 1,$(STYLE)),$(filter B,$(SLOT)))
+APP_C := $(filter-out %LCD_9341_Drv.c %LCD_7781_Drv.c %/Menu.c $(if $(filter 1,$(FAST20)),%/Process.c) $(if $(GENDRAW),%/Draw.c) $(if $(filter B,$(SLOT)),%/Main.c %/Files.c),$(wildcard $(SRC)/ALL/Src/*.c)) $(GEN)/Menu.c $(if $(filter 1,$(FAST20)),$(GEN)/Process.c) $(if $(GENDRAW),$(GEN)/Draw.c) $(if $(filter B,$(SLOT)),$(GEN)/Main.c $(GEN)/Files.c)
 LIB_C := $(wildcard $(SRC)/Libraries/STM32F30x_StdPeriph_Driver/src/*.c) \
          $(wildcard $(SRC)/Libraries/STM32_USB-FS-Device_Driver/src/*.c) \
          $(SRC)/Libraries/CMSIS/Device/STM32F30x/Source/system_stm32f30x.c \
          $(RO_C)
-OBJS := $(patsubst %.c,build/%.o,$(notdir $(APP_C) $(LIB_C)))
+OBJS := $(patsubst %.c,$(BUILD)/%.o,$(notdir $(APP_C) $(LIB_C)))
 ASMS := $(GEN)/Display.o $(GEN)/startup.o $(GEN)/dfu_bios.o
 vpath %.c $(dir $(APP_C) $(LIB_C))
 
-all: build/ds202app.elf build/ds202app.hex
+ifeq ($(SLOT),)
+all:
+	$(MAKE) SLOT=A
+	$(MAKE) SLOT=B
+else
+all: $(BUILD)/ds202app.elf $(BUILD)/ds202app.hex
+endif
 
 # regenerate build/gen when SRC changes
 $(GEN)/.src: FORCE
 	@mkdir -p $(GEN)
-	@echo '$(SRC) $(FAULT) $(DEPTH_IDX) $(FAST20) $(STYLE) $(SRSAVE) $(CFLAGS) $(WRAP) '$$(cksum < scripts/prepare.py) | cmp -s - $@ || { rm -f $(GEN)/.stamp; echo '$(SRC) $(FAULT) $(DEPTH_IDX) $(FAST20) $(STYLE) $(SRSAVE) $(CFLAGS) $(WRAP) '$$(cksum < scripts/prepare.py) > $@; }
+	@echo '$(SRC) $(SLOT) $(FAULT) $(DEPTH_IDX) $(FAST20) $(STYLE) $(SRSAVE) $(CFLAGS) $(WRAP) '$$(cksum < scripts/prepare.py) | cmp -s - $@ || { rm -f $(GEN)/.stamp; echo '$(SRC) $(SLOT) $(FAULT) $(DEPTH_IDX) $(FAST20) $(STYLE) $(SRSAVE) $(CFLAGS) $(WRAP) '$$(cksum < scripts/prepare.py) > $@; }
 FORCE:
 $(GEN)/.stamp: $(GEN)/.src
 	mkdir -p $(GEN)
-	FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) FAST20=$(FAST20) STYLE=$(STYLE) SRSAVE=$(SRSAVE) python3 -I scripts/prepare.py $(SRC) $(GEN)
+	SLOT=$(SLOT) FAULT=$(FAULT) DEPTH_IDX=$(DEPTH_IDX) FAST20=$(FAST20) STYLE=$(STYLE) SRSAVE=$(SRSAVE) python3 -I scripts/prepare.py $(SRC) $(GEN)
 	touch $@
 $(GEN)/%.o: $(GEN)/%.S $(GEN)/.stamp
 	$(CC) $(ARCH) -c $< -o $@
-$(GEN)/Display.S $(GEN)/startup.S $(GEN)/dfu_bios.S $(GEN)/Menu.c $(GEN)/Process.c $(GEN)/Draw.c: $(GEN)/.stamp
-build/%.o: %.c $(GEN)/.stamp
-	@mkdir -p build
+$(GEN)/Display.S $(GEN)/startup.S $(GEN)/dfu_bios.S $(GEN)/Menu.c $(GEN)/Process.c $(GEN)/Draw.c $(GEN)/Main.c $(GEN)/Files.c: $(GEN)/.stamp
+$(BUILD)/%.o: %.c $(GEN)/.stamp
+	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 # Menu.c is generated (depth default), so the stock copy must not be used
-build/Menu.o: $(GEN)/Menu.c $(GEN)/.stamp
-	@mkdir -p build
+$(BUILD)/Menu.o: $(GEN)/Menu.c $(GEN)/.stamp
+	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
-ifeq ($(STYLE),1)
-build/Draw.o: $(GEN)/Draw.c $(GEN)/.stamp
-	@mkdir -p build
+ifeq ($(SLOT),B)
+$(BUILD)/Main.o: $(GEN)/Main.c $(GEN)/.stamp
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+$(BUILD)/Files.o: $(GEN)/Files.c $(GEN)/.stamp
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+endif
+ifneq ($(GENDRAW),)
+$(BUILD)/Draw.o: $(GEN)/Draw.c $(GEN)/.stamp
+	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 endif
 ifeq ($(FAST20),1)
-build/Process.o: $(GEN)/Process.c $(GEN)/.stamp
-	@mkdir -p build
+$(BUILD)/Process.o: $(GEN)/Process.c $(GEN)/.stamp
+	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 endif
-build/ds202app.elf: $(OBJS) $(ASMS) ds202.ld
+$(BUILD)/ds202.ld: ds202.ld FORCE
+	@mkdir -p $(BUILD)
+	sed 's/ORIGIN = 0x08008000, LENGTH = 0x35000/ORIGIN = $(ROM_ORG), LENGTH = $(ROM_LEN)/' $< | cmp -s - $@ || sed 's/ORIGIN = 0x08008000, LENGTH = 0x35000/ORIGIN = $(ROM_ORG), LENGTH = $(ROM_LEN)/' $< > $@
+$(BUILD)/ds202app.elf: $(OBJS) $(ASMS) $(BUILD)/ds202.ld
 	$(CC) $(ARCH) -nostartfiles --specs=nano.specs -Wl,--gc-sections \
-	  $(WRAP) -Wl,-Map,build/ds202app.map -T ds202.ld $(OBJS) $(ASMS) \
+	  $(WRAP) -Wl,-Map,$(BUILD)/ds202app.map -T $(BUILD)/ds202.ld $(OBJS) $(ASMS) \
 	  $(SRC)/ALL/Src/Ident.o -lc -lgcc -lnosys -o $@
 	arm-none-eabi-size $@
-build/ds202app.hex: build/ds202app.elf
+$(BUILD)/ds202app.hex: $(BUILD)/ds202app.elf
 	arm-none-eabi-objcopy -O ihex $< $@
 clean:
 	rm -rf build
