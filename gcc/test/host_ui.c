@@ -6,8 +6,8 @@
 #define N 4000
 s32 PmaxA, PminA, PmaxB, PminB, PvppA, PvppB;
 s16 PopMenu1_Value[8];
-uc16 PSC[] = { 2, 2, 2, 2, 4, 32 };
-uc16 ARR[] = { 29, 29, 29, 29, 29, 9 };
+uc16 PSC[20] = { 2, 2, 2, 2, 4, 32, 32, 32, 32, 32, 32, 64, 128, 128, 256, 512, 512, 512, 1024, 1024 };
+uc16 ARR[20] = { 29, 29, 29, 29, 29, 9, 18, 36, 90, 180, 360, 450, 450, 900, 1125, 1125, 2250, 5625, 5625, 11250 };
 const uint16_t DEPTH[] = { N, N, N, 8192 };
 u8 PopType; u16 KeyIn; u8 StdBy_Flag; u8 About_Flag;
 void prod_idle(void) {}
@@ -230,10 +230,12 @@ int main(void)
     for (int i = 0; i < 512; i++)
         Smpl[i] = 2048 + (int)(1000 * sin(2 * M_PI * 20 * i / 512.0) + 400 * sin(2 * M_PI * 150 * i / 512.0));
     mode_force(11); wait_hold(); expect("FFT 2 tones", "FFT 512 19.53k 146.48k");
-    PopMenu1_Value[WIN_Depth] = 3; mode_force(11); wait_hold(); expect("FFT 8K", "FFT 512 -");
+    PopMenu1_Value[WIN_Depth] = 3; mode_force(11); wait_hold(); expect("FFT 8K", "FFT 512 d>4K");
     PopMenu1_Value[WIN_Depth] = 0;
-    PopMenu1_Value[TIM_Base] = 2; wait_hold(); expect("FFT rate", "FFT 512 -");
+    PopMenu1_Value[TIM_Base] = 2; wait_hold(); expect("FFT rate", "FFT 512 t<10us");
+    PopMenu1_Value[TIM_Base] = 12; wait_hold(); expect("FFT slow", "FFT 512 t>5ms");
     PopMenu1_Value[TIM_Base] = 5;
+    { u16 v = PvppA; PvppA = 10; wait_hold(); expect("FFT low", "FFT 512 low"); PvppA = v; }
     for (int i = 0; i < N; i++) Smpl[i] = Smpl[8192 + i] = 2000;
     PvppA = PvppB = 10; mode_force(1); expect("no signal", "UART 8N1 -");
     mode_force(0);

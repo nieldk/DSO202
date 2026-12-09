@@ -399,7 +399,12 @@ static void fft(void)
     label();
     if (PopMenu1_Value[WIN_Depth] > 2 || !fs || PopMenu1_Value[TIM_Base] > 11 ||
         PvppA < MIN_VPP) {
-        put('-');
+        const char *why = PopMenu1_Value[WIN_Depth] > 2 ? "d>4K" :
+                          PopMenu1_Value[TIM_Base] > 11 ? "t>5ms" :
+                          !fs ? "t<10us" : "low";
+
+        while (*why)
+            put(*why++);
         return;
     }
     fft_spectrum(Smpl, (int16_t *)&Smpl[4096], (int16_t *)&Smpl[5120]);
