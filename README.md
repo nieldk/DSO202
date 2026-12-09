@@ -27,12 +27,12 @@ Needs arm-none-eabi-gcc, binutils, make and python3.
 
 `SRC` is the stock APP 1.37 source: the Miniware release, kept at `nieldk/DS202-APP-1.37` (use the repo root). APP 1.28 is no longer supported.
 
-`make SRC=...` builds both versions. `make SRC=... SLOT=A` or `SLOT=B` builds one.
+`make SRC=...` builds both versions. `make SRC=... SLOT=A` or `SLOT=B` builds one. Each hex is also copied to `build/ds202app_APP1.hex` and `build/ds202app_APP2.hex`.
 
 | Slot | Hex | Linked at | Size | Settings file |
 | --- | --- | --- | --- | --- |
-| A, APP1 (default boot) | `build/ds202app.hex` | 0x08008000, up to 0x0803D000 (217,088 bytes) | 109,088 bytes, ends at 0x08022A1F | `<serial>.PAR` |
-| B, APP2 (pause key at power-on) | `build/b/ds202app.hex` | 0x08020000, up to 0x0803D000 (118,784 bytes) | 109,088 bytes, 9,696 free | `<serial>.PA2` |
+| A, APP1 (default boot) | `build/ds202app.hex`, `build/ds202app_APP1.hex` | 0x08008000, up to 0x0803D000 (217,088 bytes) | 109,088 bytes, ends at 0x08022A1F | `<serial>.PAR` |
+| B, APP2 (pause key at power-on) | `build/b/ds202app.hex`, `build/ds202app_APP2.hex` | 0x08020000, up to 0x0803D000 (118,784 bytes) | 109,088 bytes, 9,696 free | `<serial>.PA2` |
 
 Slot B uses the stock APP2 switches of the stock source: vector table at 0x20000, title APP2, the `.PA2` settings file and a `2` as the first digit of saved file names. `scripts/prepare.py` selects them in generated copies of `Main.c`, `Files.c` and `Draw.c`. Slot A (RAM: 16 bytes free) is more than the 96 KB of the APP1 slot, so it also takes the first part of the APP2 area. Slot B (RAM: 24 bytes free) stays inside the APP2 area, so a stock APP1 can sit next to it and stay the default boot. Not tested on a DS202: whether the loader accepts the slot B hex and starts it with the pause key.
 
@@ -65,7 +65,7 @@ Source: DS202 User Manual V1.0, chapter 8 "Firmware upgrades". The loader is in 
 
 1. Long press the Power button for 4 seconds to enter DFU mode. The indicator light flickers.
 2. Connect the DS202 to the PC with a USB cable. A removable disk named `DFU V3_xx_D` appears (V3_40_D and V3_60_D seen).
-3. Copy the `.hex` file to the root of that disk, or run the script below. Use `gcc/build/ds202app.hex` (slot A) or `gcc/build/b/ds202app.hex` (slot B). The manual's example is named `DS202APP.hex`, so copy it under that name.
+3. Copy the `.hex` file to the root of that disk, or run the script below. Use `gcc/build/ds202app_APP1.hex` (slot A) or `gcc/build/ds202app_APP2.hex` (slot B). The manual's example is named `DS202APP.hex`, so copy it under that name.
 4. When the extension changes from `hex` to `rdy`, restart the DS202. The upgrade is finished.
 
 Miniware's own 1.32 and later releases ask for the disk to be formatted after the upgrade (forum note, not checked here), so keep the stock package to restore.

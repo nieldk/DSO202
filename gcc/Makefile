@@ -6,14 +6,16 @@ $(error set SRC to the DS202-APP-1.37 directory)
 endif
 endif
 # SLOT=A: APP1 image at 0x08008000, spans into the APP2 area (build/). SLOT=B: APP2 image at 0x08020000, the stock APP2 variant with
-# settings in <serial>.PA2 (build/b/). `make` without SLOT builds both.
+# settings in <serial>.PA2 (build/b/). `make` without SLOT builds both. Copies: build/ds202app_APP1.hex and build/ds202app_APP2.hex
 SLOT ?=
 ifeq ($(SLOT),B)
 BUILD := build/b
+APPNO := 2
 ROM_ORG := 0x08020000
 ROM_LEN := 0x1D000
 else
 BUILD := build
+APPNO := 1
 ROM_ORG := 0x08008000
 ROM_LEN := 0x35000
 endif
@@ -146,6 +148,7 @@ $(BUILD)/ds202app.elf: $(OBJS) $(ASMS) $(BUILD)/ds202.ld
 	arm-none-eabi-size $@
 $(BUILD)/ds202app.hex: $(BUILD)/ds202app.elf
 	arm-none-eabi-objcopy -O ihex $< $@
+	cp $@ build/ds202app_APP$(APPNO).hex
 clean:
 	rm -rf build
 .PHONY: all clean FORCE
