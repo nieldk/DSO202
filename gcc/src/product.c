@@ -7,6 +7,7 @@
 #include "BIOS.h"
 
 extern u8 About_Flag;
+extern u8 APP_VERSION[];
 extern u32 Info(u8 Item);      /* I2C.c, not in a header */
 
 #define X0   7                /* wave window: x 7..260, y 20..222 */
@@ -78,6 +79,16 @@ static void page(void)
     Draw_RECT(CYN, X0, 20, 203, W, 2);
     SetColor(BLK, YEL);
     DispStr(X0 + 8, 206, PRN, (u8 *)"DS202 System Info");
+    for (i = 0; APP_VERSION[i] && i < 8; i++)   /* version and slot */
+        s[i] = APP_VERSION[i];
+    s[i++] = ' ';
+    s[i++] = 'A';
+    s[i++] = 'P';
+    s[i++] = 'P';
+    s[i++] = '0' + APPNO;
+    s[i] = 0;
+    SetColor(BLK, WHT);
+    DispStr(X0 + 8 + 18 * 8, 206, PRN, s);
 
     bstr(s, __Info(PROD));  row(0, "Product", s);
     bstr(s, __Info(SCH));   row(1, "Hardware", s);
