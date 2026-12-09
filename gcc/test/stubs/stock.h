@@ -24,6 +24,10 @@ void OpenPop(u8 x, u8 y, u8 h, u8 w, u8 mode);
 void Pop_STR6x8(u16 x, u16 y, u8 mode, u8 *s);
 void PopPixel(u8 c);
 #define K_PWR 1
+#define K_UP 0x08
+#define K_DOWN 0x10
+#define K_LEFT 0x20
+#define K_RIGHT 0x40
 #define WIN_Posi 4
 #define WIN_Depth 0
 #define WIN_T0 5

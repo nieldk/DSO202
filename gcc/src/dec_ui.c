@@ -38,6 +38,7 @@ extern void stack_paint(void);
 extern void smooth_reset(void);
 extern void prod_idle(void);
 extern void xy_plot(u16 n, u8 redraw);
+extern u8 xy_egg;
 extern void __real___DrawWindow(u8 *vram);
 extern volatile u32 SysCnt;   /* ms, wraps at 1000 */
 #define HOLD_MS 1500
@@ -487,7 +488,8 @@ static u8 direct(void)
 }
 
 static u8 redo;               /* decode the frozen capture again */
-static u8 xy_dirty = 1;       /* the XY window needs a full repaint */
+static u8 xy_dirty = 1;
+static u32 egg_ms, egg_t;     /* easter egg run time */       /* the XY window needs a full repaint */
 
 /* Decode every finished capture. The shown text is only rewritten when data
    was found or HOLD_MS has passed, so failure numbers stay readable.
@@ -511,6 +513,14 @@ static u8 poll(void)
     if (c->kind == K_XY) {
         if (PopMenu1_Value[WIN_Depth] > 1)
             return 0;
+        if (xy_egg) {                    /* stops after 10 s */
+            egg_ms += (now + 1000 - egg_t) % 1000;
+            egg_t = now;
+            if (egg_ms >= 10000) {
+                xy_egg = 0;
+                xy_dirty = 1;
+            }
+        }
         if (PopType & (BLOCKING | DEMO_POP)) {
             xy_dirty = 1;                /* the window is repainted by the stock code */
         } else {
@@ -652,6 +662,19 @@ void __wrap_Keys_Detect(void)
         redo = 1;
         Beep(50);
         KeyIn = 0;               /* 1.37 would take this press as standby */
+    }
+    if (mode && pre[mode - 1].kind == K_XY && KeyIn && KeyIn != prev) {
+        static const u8 code[] = { K_UP, K_UP, K_DOWN, K_DOWN, K_LEFT, K_RIGHT, K_LEFT, K_RIGHT };
+        static u8 pos;
+
+        pos = KeyIn == code[pos] ? pos + 1 : KeyIn == code[0];
+        if (pos == sizeof code) {
+            pos = 0;
+            xy_egg = 1;
+            egg_ms = 0;
+            egg_t = SysCnt;
+            xy_dirty = 1;
+        }
     }
     prev = KeyIn;
     if (!mode) {

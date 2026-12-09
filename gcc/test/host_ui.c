@@ -11,6 +11,7 @@ uc16 ARR[20] = { 29, 29, 29, 29, 29, 9, 18, 36, 90, 180, 360, 450, 450, 900, 112
 const uint16_t DEPTH[] = { N, N, N, 8192 };
 u8 PopType; u16 KeyIn; u8 StdBy_Flag; u8 About_Flag;
 void prod_idle(void) {}
+u8 xy_egg;
 static int xy_calls, xy_redraws, dw_calls;
 void xy_plot(u16 n, u8 r) { (void)n; xy_calls++; xy_redraws += r; }
 void __real___DrawWindow(u8 *v) { (void)v; dw_calls++; }
@@ -208,6 +209,21 @@ int main(void)
     if (!xy_calls || xy_redraws != 1) { printf("FAIL xy first frame %d %d\n", xy_calls, xy_redraws); fails++; }
     __wrap___DrawWindow(0);
     if (dw_calls) { printf("FAIL xy lets the stock window repaint\n"); fails++; }
+    {   /* easter egg: U U D D L R L R in XY, stops after 10 s */
+        static const u8 seq[] = { 0x08, 0x08, 0x10, 0x10, 0x20, 0x40, 0x20, 0x40 };
+        int k;
+
+        for (k = 0; k < 8; k++) {
+            if (k == 7 && xy_egg) { printf("FAIL egg early\n"); fails++; }
+            KeyIn = seq[k]; __wrap_Keys_Detect(); KeyIn = 0; __wrap_Keys_Detect();
+        }
+        if (!xy_egg) { printf("FAIL egg not started\n"); fails++; }
+        for (k = 0; k < 12 && xy_egg; k++) { SysCnt = (SysCnt + 900) % 1000; KeyIn = 0; __wrap_Keys_Detect(); }
+        if (xy_egg || k < 10) { printf("FAIL egg end %d\n", k); fails++; }
+        KeyIn = 0x08; __wrap_Keys_Detect(); KeyIn = 0; __wrap_Keys_Detect();
+        KeyIn = 0x10; __wrap_Keys_Detect(); KeyIn = 0; __wrap_Keys_Detect();
+        if (xy_egg) { printf("FAIL egg wrong keys\n"); fails++; }
+    }
     PopType = LIST_POP; KeyIn = 0; __wrap_Keys_Detect(); __wrap___DrawWindow(0);
     if (dw_calls != 1) { printf("FAIL popup over xy not drawn\n"); fails++; }
     PopType = 0; xy_redraws = 0; KeyIn = 0; __wrap_Keys_Detect();

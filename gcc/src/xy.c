@@ -21,6 +21,18 @@ extern void DispStr6x8(u16 x0, u16 y0, u8 Mode, u8 *Str);
 #define MAXPTS 2048
 
 static u8 cur;
+u8 xy_egg;                    /* easter egg: a drifting Lissajous in place of the input */
+static u16 ph;
+
+/* parabolic sine, phase 0..255, result -R..R */
+static s32 sn(u16 p)
+{
+    s32 v;
+
+    p &= 255;
+    v = p < 128 ? (s32)p * (128 - p) : -(s32)(p - 128) * (256 - p);
+    return v * R / 4096;
+}
 
 static u16 bg(u16 u, u16 v)
 {
@@ -80,9 +92,20 @@ void xy_plot(u16 n, u8 redraw)
     }
     for (w = 0; w < NW; w++)
         nw[w] = 0;
+    if (xy_egg) {
+        n = 400;
+        ph += 3;
+    }
     for (i = 0; i < n; i++) {
         s32 x = (((s32)Smpl[i] - 2048) * ak) >> 12;
         s32 y = (((s32)Smpl[8192 + i] - 2048) * bk) >> 12;
+
+        if (xy_egg) {
+            u16 t = i * 256 / 400;
+
+            x = sn(3 * t + ph);
+            y = sn(2 * t);
+        }
 
         x = x < -R ? -R : x > R ? R : x;
         y = y < -R ? -R : y > R ? R : y;
@@ -106,4 +129,8 @@ void xy_plot(u16 n, u8 redraw)
         }
     }
     cur ^= 1;
+    if (xy_egg) {
+        SetColor(BLK, YEL);
+        DispStr6x8(60, 210, PRN, (u8 *)"You got rickrolled");
+    }
 }

@@ -11,6 +11,7 @@ const uint8_t GK[] = { 4, 4, 4, 4, 4 };
 u8 KindA, KindB, GainA, GainB;
 void DispStr6x8(u16 x, u16 y, u8 m, u8 *s) { (void)x; (void)y; (void)m; (void)s; }
 void xy_plot(u16 n, u8 redraw);
+extern u8 xy_egg;
 
 static u16 fb[320][240];
 static u16 cx, cy;
@@ -78,6 +79,21 @@ int main(void)
                 if (fb[u][v] != model[u][v]) bad++;
         if (f == 1 || f == 21)
             printf("frame %d: %ld pixel writes\n", f, writes - last_writes);
+    }
+    {   /* easter egg frames stay inside the plot and fill pixels */
+        long g0;
+        int g, lit = 0;
+
+        xy_egg = 1;
+        for (g = 0; g < 30; g++)
+            xy_plot(2048, g == 0);
+        for (u = 34; u < 235; u++)
+            for (v = 21; v < 222; v++)
+                lit += fb[u][v] == GRN;
+        xy_egg = 0;
+        g0 = lit;
+        if (g0 < 100 || g0 > 1500) { printf("FAIL egg lit %ld\n", g0); return 1; }
+        printf("egg lit %ld\n", g0);
     }
     if (bad) { printf("FAIL: %d pixels differ\n", bad); return 1; }
     printf("xy ok\n");
