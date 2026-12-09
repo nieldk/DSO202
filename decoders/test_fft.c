@@ -34,11 +34,21 @@ int main(void)
             CHECK(err < 0.1);
         }
     }
-    /* amplitude: Hann halves it, 1/N scaling per stage keeps amp/4 */
+    /* amplitude: the input is scaled up to fill 15 bit, so a tone reads about 4 times its swing / 4 * 2^shift */
     tone(40, 1000, 2048, 1, 0);
     fft_spectrum(s, re, im);
     printf("mag at bin 40: %d\n", re[40]);
-    CHECK(re[40] > 200 && re[40] < 300);
+    CHECK(re[40] > 3500 && re[40] < 4500);
+    /* small swing (+-42 counts, as a 1 V/div sine on a DS202): one clean peak, no low bin spurs */
+    for (int c = 0; c < 4; c++) {
+        double b = 10.24 + c * 0.17;
+        tone(b, 42, 2048, 1, 0);
+        fft_spectrum(s, re, im);
+        n = fft_peaks(re, 25000, f, 4);
+        double err = fabs((double)f[0] - b * 25000 / FFT_N * 100) / (25000 / (double)FFT_N * 100);
+        printf("small swing bins %.2f: %u peaks, error %.3f bin\n", b, n, err);
+        CHECK(n == 1 && err < 0.1);
+    }
     /* two tones, strongest first */
     tone(30, 1200, 2048, 80, 600);      /* stays inside 0..4095 */
     fft_spectrum(s, re, im);

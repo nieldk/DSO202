@@ -33,14 +33,25 @@ static uint16_t isqrt(uint32_t v)
 void fft_spectrum(const uint16_t *s, int16_t *re, int16_t *im)
 {
     uint16_t i, j, m, k, len;
-    int32_t sum = 0, mean;
+    int32_t sum = 0, mean, peak = 0;
+    uint8_t sh = 0;
 
     for (i = 0; i < FFT_N; i++)
         sum += s[i];
     mean = sum / FFT_N;
+    for (i = 0; i < FFT_N; i++) {              /* gain so the swing fills 15 bit */
+        int32_t d = s[i] - mean;
+
+        if (d < 0)
+            d = -d;
+        if (d > peak)
+            peak = d;
+    }
+    while (peak && (peak << (sh + 1)) < 16384)
+        sh++;
     for (i = 0; i < FFT_N; i++) {
         int32_t w = (32768 - cs(i)) / 2;           /* Hann, Q15 */
-        re[i] = ((int32_t)(s[i] - mean) * w) >> 15;
+        re[i] = (((int32_t)(s[i] - mean) * (1L << sh)) * w) >> 15;
         im[i] = 0;
     }
     /* bit reversal */
@@ -67,10 +78,10 @@ void fft_spectrum(const uint16_t *s, int16_t *re, int16_t *im)
                 int32_t tr = (wr * *br - wi * *bi) >> 15;
                 int32_t ti = (wr * *bi + wi * *br) >> 15;
 
-                *br = (*ar - tr) >> 1;
-                *bi = (*ai - ti) >> 1;
-                *ar = (*ar + tr) >> 1;
-                *ai = (*ai + ti) >> 1;
+                *br = (*ar - tr + 1) >> 1;
+                *bi = (*ai - ti + 1) >> 1;
+                *ar = (*ar + tr + 1) >> 1;
+                *ai = (*ai + ti + 1) >> 1;
             }
         }
     }
@@ -116,10 +127,13 @@ uint8_t fft_peaks(const int16_t *mag, uint32_t fs, uint32_t *f100, uint8_t max)
             used[n] = best;
             {
                 int32_t l = mag[best - 1], c = mag[best], r = mag[best + 1];
-                int32_t den = 2 * (2 * c - l - r), d16 = 0;
+                int32_t d16 = 0, nb = r >= l ? r : l;
 
-                if (den > 0)
-                    d16 = (16 * (r - l)) / den;     /* -8..8 = +-0.5 bin */
+                /* Hann: neighbour/peak = (1 + d) / (2 - d), d = offset in bins */
+                if (c > 0 && 2 * nb > c)
+                    d16 = (16 * (2 * nb - c)) / (c + nb);      /* 0..8 = 0..0.5 bin */
+                if (r < l)
+                    d16 = -d16;
                 f100[n] = (uint32_t)((int32_t)(fb * best) + (int32_t)fb * d16 / 16);
             }
             n++;
