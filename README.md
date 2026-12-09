@@ -32,7 +32,7 @@ The image is not limited to the 96 KB APP1 slot: it is linked from 0x08008000 up
 
 **Do not flash a stock APP2 (or any other image at 0x08020000 or above) on top of this firmware.** The loader programs whatever the hex contains and the app cannot stop it. The tail of this image, including the touch controller firmware blob that `CTP_Upgrade` writes to the touch chip, would be overwritten, and the app would run with damaged code. To get back to stock, flash the full stock APP1 hex, which rewrites the APP1 range. A boot-time image check was considered and left out.
 After a `git pull` or a change to `scripts/prepare.py`, run `make clean` first so `build/gen` is regenerated. A change of `SRC` is detected by the Makefile.
-Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 20 bytes are free. A link error about RAM overflow means the app no longer fits.
+Expected size with arm-none-eabi-gcc 13 to 15: about 90 to 100 KB of text. RAM is 0xA000 bytes with a 0x600 stack: 16 bytes are free. A link error about RAM overflow means the app no longer fits.
 The `wchar_t` warning for the closed `Ident.o` is harmless.
 
 Build options (`make VAR=value`):
@@ -87,6 +87,7 @@ Short press of PWR steps through the presets, then off. On 1.37 the stock short 
 2. I2C
 3. SPI m0, m1, m2, m3 (8 bit, MSB first), SPI m0 16 bit
 4. FFT 512
+5. XY
 
 Wiring and behaviour
 - UART: signal on channel A. The baud rate is measured from the shortest pulse and shown, snapped to a standard rate within 3%. It is shown only for timebases of 10 uS/div and slower, where the sample rate is real. The rate comes from the stock timer tables, 144 MHz / (PSC x ARR), which match the 25 pixels per division scale. A `*` after a byte marks a parity error, a `!` marks a break (`00`: line held active for more than a frame and then released). A start bit that is not still active at its centre is ignored, so a short glitch on the idle line gives no byte.
@@ -95,8 +96,9 @@ Wiring and behaviour
 - About: the stock About menu entry showed `ABOUT_F.BMP` from the USB disk, or an error popup if the file was missing. It now draws a text screen from the app (`gcc/src/about.c`, linked in with `--wrap=Open_Bmp`): name, Phreakbyte edition, app version and build date, repository, decoders. The file on the disk is no longer read. A `READOUT=0` build keeps the stock behaviour. The screen also shows the stack peak: the unused stack area is filled with a pattern at the first key scan and the About screen reports how much of the area has been touched since (bytes used / bytes reserved). Open every menu, popup and decoder first, then read it; the free stack is the headroom for new features.
 - Product Info: the stock popup (seven rows) is now a full page in the style of the LA104 System Info (`gcc/src/product.c`, linked in with `--wrap=Product_Pop`): product, hardware version, MCU, LCD, DFU, disk name and capacity, serial, flash size, 96 bit unique ID, battery voltage. The M key closes it, as for About. The strings come from the BIOS `__Info` calls; flash size and ID are read from the STM32F30x system memory. A `READOUT=0` build keeps the stock popup.
 - FFT: channel A, 512 points from the start of the capture, Hann window. Shows the three strongest peaks, for example `FFT 512 19.53k`, with interpolation between bins (error under 0.1 bin in the host test). It needs a capture depth of 4K or less (selecting the FFT mode switches Depth to 4K, leaving it switches back to 8K, unless the scope is stopped) and a timebase from 10 uS/div to 5 mS/div. The workspace is the unused upper half of channel A in `Smpl`, so it costs no extra RAM.
+- XY: channel A on x, channel B on y, in the wave window (`gcc/src/xy.c`). The plot is 201 x 201 pixels, 4 divisions each way at the stock 25 px per division and the current volts per division, with 0 V at the centre. Samples beyond the range stick to the border. It plots the first 2048 samples of each capture, straight to the LCD: the stock waveform repaint is skipped (`--wrap=__DrawWindow`) and only pixels that changed since the last frame are written, using two bitmaps in the unused part of `Smpl`, so it does not flicker and needs no extra RAM. Popups and menus get the window back and the plot repaints when they close. The stock trace position, cursors and window grid are not shown while XY is on. Needs depth 2K or less: entering XY sets 2K and leaving it sets 8K. Not tested on a DS202.
 - Each channel's threshold is the middle of its min and max. The signal needs at least 48 counts peak to peak (idle noise measures 8 to 15).
-- The depth defaults to 8K. Entering the FFT mode sets 4K and leaving it sets 8K again. Other mode changes keep the depth, and nothing changes while the scope is stopped.
+- The depth defaults to 8K. Entering the FFT mode sets 4K, entering XY sets 2K, and leaving either sets 8K again. Other mode changes keep the depth, and nothing changes while the scope is stopped.
 - The readout shows at most 12 frames and 38 characters per row.
 - Hex shows at the top of the wave window (y=205) with ASCII below (y=195).
 - If the line shows a dash, there is no usable signal. UART needs at least 3 samples per bit, so slow the timebase down until bits are wider.
@@ -115,7 +117,9 @@ First test: UART 9600 8N1 on channel A, send a short string, press PWR once. Use
     cd ../gcc/test
     gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs -I../../decoders host_ui.c ../src/dec_ui.c ../../decoders/decode.c ../../decoders/fft.c -lm -o hu && ./hu
 
-All four print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulated frames at fractional baud rates.
+    gcc -std=gnu11 -Wall -Wextra -fsanitize=address,undefined -Istubs_xy host_xy.c ../src/xy.c -lm -o hx && ./hx
+
+All five print `ok` or `all ok`. `test_baud.c` runs the bit-time fit on simulated frames at fractional baud rates.
 
 ## Known limits
 

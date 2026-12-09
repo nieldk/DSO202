@@ -11,6 +11,10 @@ uc16 ARR[] = { 29, 29, 29, 29, 29, 9 };
 const uint16_t DEPTH[] = { N, N, N, 8192 };
 u8 PopType; u16 KeyIn; u8 StdBy_Flag; u8 About_Flag;
 void prod_idle(void) {}
+static int xy_calls, xy_redraws, dw_calls;
+void xy_plot(u16 n, u8 r) { (void)n; xy_calls++; xy_redraws += r; }
+void __real___DrawWindow(u8 *v) { (void)v; dw_calls++; }
+extern void __wrap___DrawWindow(u8 *v);
 void smooth_capture(void) {}
 void smooth_reset(void) {}
 void stack_paint(void) {}
@@ -60,7 +64,7 @@ static void stats(void)
 static int cur;
 static void wait_hold(void) { int i; for (i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; KeyIn = 0; __wrap_Keys_Detect(); } }
 static int keep_depth;   /* the auto depth switch is only under test in one block */
-static void press(void) { KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect(); cur = (cur + 1) % 12; if (!keep_depth) PopMenu1_Value[WIN_Depth] = 0; }
+static void press(void) { KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect(); cur = (cur + 1) % 13; if (!keep_depth) PopMenu1_Value[WIN_Depth] = 0; }
 
 static void mode_force(int n)
 {
@@ -164,7 +168,7 @@ int main(void)
     for (int i = 0; i < 3; i++) { SysCnt = (SysCnt + 900) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0); }
     if (Status != 2) { printf("FAIL stop on data\n"); fails++; }
     /* strong signal, no frames: the reason stays up, with the first run lengths */
-    for (int i = 0; i < N; i++) Smpl[i] = (i % 12) < 4 ? 1000 : 3000;   /* every stop bit fails */
+    for (int i = 0; i < N; i++) Smpl[i] = (i % 13) < 4 ? 1000 : 3000;   /* every stop bit fails */
     stats(); mode_force(1); wait_hold(); Status = 0;
     SysCnt = (SysCnt + 100) % 1000; dec_proc(1); __wrap_ADC_Start(); dec_proc(0);
     KeyIn = 0; __wrap_Keys_Detect();
@@ -178,7 +182,7 @@ int main(void)
     /* the PWR press is consumed, except while the screen is in standby */
     mode_force(0); KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect();
     if (KeyIn != 0) { printf("FAIL pwr press not consumed\n"); fails++; }
-    cur = (cur + 1) % 12;
+    cur = (cur + 1) % 13;
     StdBy_Flag = 1; KeyIn = 0; __wrap_Keys_Detect(); KeyIn = K_PWR; __wrap_Keys_Detect();
     if (KeyIn != K_PWR) { printf("FAIL standby wake press eaten\n"); fails++; }
     StdBy_Flag = 0; mode_force(0);
@@ -189,12 +193,32 @@ int main(void)
     if (PopMenu1_Value[WIN_Depth] != 2 || PopMenu1_Value[WIN_Posi] != DEPTH[2] - 305 || adc_starts != 1)
         { printf("FAIL depth into fft\n"); fails++; }
     mode_force(0);
-    if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 2) { printf("FAIL depth out of fft\n"); fails++; }
+    /* off is reached through XY: 4K to 2K to 8K */
+    if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 3) { printf("FAIL depth out of fft\n"); fails++; }
     adc_starts = 0; mode_force(1); mode_force(5);
     if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 0) { printf("FAIL depth between decoders\n"); fails++; }
     mode_force(0); adc_starts = 0; Status = 2; mode_force(11);
     if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 0) { printf("FAIL depth changed while stopped\n"); fails++; }
     Status = 0; mode_force(0);
+    /* XY: 2K depth, the plot owns the wave window, popups get it back */
+    u8 pt0 = PopType;
+    PopType = 0; adc_starts = 0; PopMenu1_Value[WIN_Depth] = 3; xy_calls = xy_redraws = dw_calls = 0;
+    mode_force(12);
+    if (PopMenu1_Value[WIN_Depth] != 1 || adc_starts != 2) { printf("FAIL depth into xy %d %d\n", PopMenu1_Value[WIN_Depth], adc_starts); fails++; }
+    if (!xy_calls || xy_redraws != 1) { printf("FAIL xy first frame %d %d\n", xy_calls, xy_redraws); fails++; }
+    __wrap___DrawWindow(0);
+    if (dw_calls) { printf("FAIL xy lets the stock window repaint\n"); fails++; }
+    PopType = LIST_POP; KeyIn = 0; __wrap_Keys_Detect(); __wrap___DrawWindow(0);
+    if (dw_calls != 1) { printf("FAIL popup over xy not drawn\n"); fails++; }
+    PopType = 0; xy_redraws = 0; KeyIn = 0; __wrap_Keys_Detect();
+    if (xy_redraws != 1) { printf("FAIL xy repaint after popup\n"); fails++; }
+    xy_calls = 0; PopMenu1_Value[WIN_Depth] = 3; Status = 2; mode_force(0); mode_force(12);
+    if (xy_calls) { printf("FAIL xy plots at depth > 2K\n"); fails++; }
+    Status = 0; PopMenu1_Value[WIN_Depth] = 1; adc_starts = 0; mode_force(0);
+    if (PopMenu1_Value[WIN_Depth] != 3 || adc_starts != 1) { printf("FAIL depth out of xy\n"); fails++; }
+    dw_calls = 0; __wrap___DrawWindow(0);
+    if (dw_calls != 1) { printf("FAIL window repaint after xy\n"); fails++; }
+    PopType = pt0;
     PopMenu1_Value[WIN_Depth] = 0; PopMenu1_Value[WIN_T0] = 0; keep_depth = 0;
     Status = 0; stats(); uart_wave(8, 0, 12); mode_force(1);
     SysCnt = (SysCnt + 900) % 1000; __wrap_ADC_Start();

@@ -19,11 +19,12 @@ Status: builds, links and runs on a DS202. Display.s needed fixes: BL inside IT 
 
 Protocol readout (experimental)
 - gcc/src/dec_ui.c wraps Keys_Detect with `-Wl,--wrap`, so no stock source is changed.
-- Short press of PWR steps through presets, then off: UART 8N1, 8E1, 8O1, 7E1, I2C, SPI m0 to m3 (8 bit, MSB first), SPI m0 16 bit, FFT 512.
+- Short press of PWR steps through presets, then off: UART 8N1, 8E1, 8O1, 7E1, I2C, SPI m0 to m3 (8 bit, MSB first), SPI m0 16 bit, FFT 512, XY.
 - UART: channel A, baud from the shortest pulse and shown, idle level by majority. A `*` after a byte marks a parity error.
 - I2C: A = SCL, B = SDA. Shows S, P, bytes with R/W on the address and `!` for NACK.
 - SPI: A = clock, B = data.
 - FFT: channel A, 512 points, strongest three peaks. Needs depth <= 4K.
+- XY: channel A on x, B on y, plotted straight to the wave window (src/xy.c). Needs depth <= 2K.
 - Thresholds are the mid-range of each channel.
 - Hex at y=205, ASCII at y=195, top of the wave window. Screen position is unchecked.
 - Cost: about 2.6 KB of flash and 204 bytes of RAM. About 116 bytes remain above the reserved 0x600 stack.

@@ -25,8 +25,8 @@ CFLAGS := $(ARCH) -std=gnu11 -Os -fno-ipa-ra -fno-inline -fno-ipa-cp -fno-ipa-sr
   -I$(SRC)/Libraries/STM32_USB-FS-Device_Driver/inc
 READOUT ?= 1
 ifeq ($(READOUT),1)
-RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c) $(abspath src/about.c) $(abspath src/product.c) $(abspath src/smooth.c)
-WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process -Wl,--wrap=Open_Bmp -Wl,--wrap=Product_Pop -Wl,--wrap=List_Pop
+RO_C := $(abspath ../decoders/decode.c) $(abspath ../decoders/fft.c) $(abspath src/dec_ui.c) $(abspath src/about.c) $(abspath src/product.c) $(abspath src/smooth.c) $(abspath src/xy.c)
+WRAP := -Wl,--wrap=Keys_Detect -Wl,--wrap=ADC_Start -Wl,--wrap=Process -Wl,--wrap=Open_Bmp -Wl,--wrap=Product_Pop -Wl,--wrap=List_Pop -Wl,--wrap=__DrawWindow
 # SRSAVE=0 keeps the stock .CSV save instead of the PulseView .SR file
 SRSAVE ?= 1
 ifeq ($(SRSAVE),1)

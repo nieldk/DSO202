@@ -2,7 +2,8 @@
    --wrap=Keys_Detect, so no stock source is modified.
    Short press of PWR steps through the presets below, then off.
    UART: ch A, auto baud. I2C: A = SCL, B = SDA. SPI: A = clock, B = data.
-   FFT: ch A, peak frequencies, needs capture depth <= 4K. */
+   FFT: ch A, peak frequencies, needs capture depth <= 4K.
+   XY: A on x, B on y in the wave window, needs capture depth <= 2K. */
 #include "Version.h"
 #include "Process.h"
 #include "Menu.h"
@@ -36,6 +37,8 @@ extern void smooth_capture(void);
 extern void stack_paint(void);
 extern void smooth_reset(void);
 extern void prod_idle(void);
+extern void xy_plot(u16 n, u8 redraw);
+extern void __real___DrawWindow(u8 *vram);
 extern volatile u32 SysCnt;   /* ms, wraps at 1000 */
 #define HOLD_MS 1500
 #define MIN_VPP 48            /* ADC counts, idle noise measures 8 to 15 */
@@ -44,7 +47,7 @@ extern uc16 PSC[], ARR[];   /* stock sample timer tables */
 #define TIM_CLK 144000000UL   /* Fs = TIM_CLK / (PSC * ARR), matches the 25 px/div scale */
 #define FS_MIN_BASE 3         /* faster timebases are interleaved or interpolated */
 
-enum { K_UART, K_I2C, K_SPI, K_FFT };
+enum { K_UART, K_I2C, K_SPI, K_FFT, K_XY };
 typedef struct {
     u8 kind, nbits, parity, cpol, cpha, msb;
     const char *label;
@@ -62,6 +65,7 @@ static const preset_t pre[] = {
     { K_SPI,  8, 0, 1, 1, 1, "SPI m3 8" },
     { K_SPI, 16, 0, 0, 0, 1, "SPI m0 16" },
     { K_FFT,  0, 0, 0, 0, 0, "FFT 512" },
+    { K_XY,   0, 0, 0, 0, 0, "XY" },
 };
 #define NPRE (sizeof(pre) / sizeof(pre[0]))
 static u8 found;              /* last decode produced data */
@@ -478,6 +482,7 @@ static u8 direct(void)
 }
 
 static u8 redo;               /* decode the frozen capture again */
+static u8 xy_dirty = 1;       /* the XY window needs a full repaint */
 
 /* Decode every finished capture. The shown text is only rewritten when data
    was found or HOLD_MS has passed, so failure numbers stay readable.
@@ -498,6 +503,17 @@ static u8 poll(void)
     v0 = 0;
     v1 = n;
     c = &pre[mode - 1];
+    if (c->kind == K_XY) {
+        if (PopMenu1_Value[WIN_Depth] > 1)
+            return 0;
+        if (PopType & (BLOCKING | DEMO_POP)) {
+            xy_dirty = 1;                /* the window is repainted by the stock code */
+        } else {
+            xy_plot(n, xy_dirty);
+            xy_dirty = 0;
+        }
+        return 1;
+    }
     if (c->kind == K_UART)
         uart(n, c);
     else if (c->kind == K_FFT)
@@ -522,6 +538,14 @@ static u8 poll(void)
    while the finished buffer is still intact. */
 extern void __real_ADC_Start(void);
 static u8 in_proc;           /* ADC_Start is called from Process */
+
+/* capture depth index a mode wants: FFT 4K, XY 2K, the rest 8K */
+static u8 want(u8 m)
+{
+    u8 k = m ? pre[m - 1].kind : K_UART;
+
+    return k == K_FFT ? 2 : k == K_XY ? 1 : 3;
+}
 
 /* FFT needs 4K, the decoders want 8K. Skipped while stopped: the frozen data has the old depth. */
 static void set_depth(u8 d)
@@ -584,6 +608,16 @@ void __wrap_ADC_Start(void)
     __real_ADC_Start();
 }
 
+#ifndef TRACE_BUILD
+/* XY mode: the stock waveform repaint is skipped unless a popup needs it */
+void __wrap___DrawWindow(u8 *vram)
+{
+    if (mode && pre[mode - 1].kind == K_XY && !(PopType & (BLOCKING | DEMO_POP)))
+        return;
+    __real___DrawWindow(vram);
+}
+#endif
+
 void __wrap_Keys_Detect(void)
 {
     static u16 prev;
@@ -596,11 +630,12 @@ void __wrap_Keys_Detect(void)
         return;
     }
     if (KeyIn == K_PWR && prev != K_PWR && !(PopType & PWR_POP) && !StdBy_Flag) {
-        u8 was_fft = mode && pre[mode - 1].kind == K_FFT;
+        u8 was = want(mode);
 
         mode = (mode + 1) % (NPRE + 1);
-        if ((mode && pre[mode - 1].kind == K_FFT) != was_fft)
-            set_depth(was_fft ? 3 : 2);
+        if (want(mode) != was)
+            set_depth(want(mode));
+        xy_dirty = 1;
         latch = 0;
         clear();
         if (mode)
@@ -620,8 +655,20 @@ void __wrap_Keys_Detect(void)
         shown = 0;
         return;
     }
+    if (pre[mode - 1].kind == K_XY) {   /* the plot owns the wave window */
+        if (shown) {
+            ParamTab[POPF] = P_HID;
+            shown = 0;
+        }
+        if (PopType & (BLOCKING | DEMO_POP))
+            xy_dirty = 1;
+        else if (xy_dirty)
+            redo = 1;
+    }
     if ((Status != STOP || redo) && poll())
         redo = 0;                /* a frozen capture is decoded once per mode */
+    if (pre[mode - 1].kind == K_XY)
+        return;
     if (direct()) {
         show();      /* no free popup layer: draw direct, every pass */
     } else if (PopType & BLOCKING) {
